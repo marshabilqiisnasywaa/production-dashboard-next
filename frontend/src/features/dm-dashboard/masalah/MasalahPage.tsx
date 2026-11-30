@@ -549,10 +549,13 @@ function DetailPanel({
 /* ---------------- Halaman ---------------- */
 
 export default function MasalahPage() {
-  const { locale } = useUiText();
+  const { text, locale } = useUiText();
   // Ganti ke `true` kalau ingin selalu English, apa pun bahasa aplikasinya.
   const english = locale === "en-GB";
-  const tr = ([id, en]: Pair) => (english ? en : id);
+  const tr = ([id, en]: Pair) => {
+    if (locale === "zh-CN") return text(id);
+    return english ? en : id;
+  };
 
   // `range` = filter di judul halaman, mengatur kedua kartu sekaligus.
   // Tiap kartu juga punya date picker sendiri untuk menimpa periodenya.

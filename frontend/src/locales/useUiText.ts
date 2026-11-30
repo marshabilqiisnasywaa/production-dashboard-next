@@ -21,7 +21,7 @@ const templates = Object.keys(messages)
 
 export function useUiText() {
   const { t, i18n } = useTranslation("ui");
-  const locale = i18n.resolvedLanguage === "en" ? "en-GB" : "id-ID";
+  const locale = i18n.resolvedLanguage === "zh" ? "zh-CN" : i18n.resolvedLanguage === "en" ? "en-GB" : "id-ID";
 
   const text = useCallback(<T,>(value: T, values?: Record<string, unknown>): T | string => {
     if (typeof value !== "string" || !value.trim()) return value;

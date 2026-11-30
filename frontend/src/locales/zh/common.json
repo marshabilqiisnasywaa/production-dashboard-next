@@ -1,0 +1,9 @@
+{
+  "language": "语言",
+  "roles": {
+    "Leader": "班组长",
+    "Member": "成员",
+    "Supervisor": "主管",
+    "Admin": "管理员"
+  }
+}

@@ -94,6 +94,7 @@ export default function ShellTopbar({
           {languageOpen && <div className="language-menu">
             <button onClick={() => onSelectLanguage("ID")}><span>{uiText("🇮🇩 Bahasa Indonesia")}</span>{language === "ID" && <b>✓</b>}</button>
             <button onClick={() => onSelectLanguage("EN")}><span>{uiText("🇬🇧 English")}</span>{language === "EN" && <b>✓</b>}</button>
+            <button onClick={() => onSelectLanguage("ZH")}><span>{uiText("🇨🇳 中文 (简体)")}</span>{language === "ZH" && <b>✓</b>}</button>
           </div>}
         </div>
         <button className="ghost-button theme-button" onClick={onToggleTheme} aria-label={uiText("Switch theme")}><Icon name={dark ? "sun" : "moon"} size={17} /></button>
