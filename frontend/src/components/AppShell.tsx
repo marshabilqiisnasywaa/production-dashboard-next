@@ -28,6 +28,12 @@ import PicServiceHome from "@/features/pic-service/PicServiceHome";
 import PicServiceFollowup from "@/features/pic-service/PicServiceFollowup";
 import PicServiceAbnormality from "@/features/pic-service/PicServiceAbnormality";
 import PicServicePlan from "@/features/pic-service/PicServicePlan";
+import { IwcPicProvider } from "@/features/iwc/IwcPicContext";
+import PicIwcHome from "@/features/iwc/PicIwcHome";
+import PicIwcFollowup from "@/features/iwc/PicIwcFollowup";
+import PicIwcAbnormality from "@/features/iwc/PicIwcAbnormality";
+import PicIwcPlan from "@/features/iwc/PicIwcPlan";
+import IwcMonitoring from "@/features/iwc/IwcMonitoring";
 import PicQcHome from "@/features/pic-qc/PicQcHome";
 import PicQcFollowup from "@/features/pic-qc/PicQcFollowup";
 import PicQcMonitoring from "@/features/pic-qc/PicQcMonitoring";
@@ -101,6 +107,7 @@ export default function AppShell({ initialActive = "Dashboard" }: { initialActiv
   const isAssemblyPicMeeting = viewArea === "assembly";
   const isCostPicMeeting = viewArea === "cost";
   const isSafetyPicMeeting = viewArea === "safety";
+  const isIwcPicMeeting = viewArea === "iwc";
 
   useEffect(() => {
     if (role !== "PIC Area") return;
@@ -134,11 +141,16 @@ export default function AppShell({ initialActive = "Dashboard" }: { initialActiv
         setActive("meeting-home");
         router.push("/morning-meeting");
       }
+    } else if (isIwcPicMeeting) {
+      if (active !== "meeting-home" && active !== "followup" && !active.startsWith("iwc-")) {
+        setActive("meeting-home");
+        router.push("/morning-meeting");
+      }
     } else if (active === "repair-monitor") {
       setActive("Dashboard");
       router.push(dashboardHref);
     }
-  }, [role, isRepairPicMeeting, isServicePicMeeting, isQcPicMeeting, isAssemblyPicMeeting, isCostPicMeeting, isSafetyPicMeeting, active, router]);
+  }, [role, isRepairPicMeeting, isServicePicMeeting, isQcPicMeeting, isAssemblyPicMeeting, isCostPicMeeting, isSafetyPicMeeting, isIwcPicMeeting, active, router]);
 
   useEffect(() => {
     if (viewArea === "repair" && (active === "repair-monitor" || active === "Preassembly" || active === "Rework" || active === "Warranty")) {
@@ -404,6 +416,16 @@ export default function AppShell({ initialActive = "Dashboard" }: { initialActiv
                 <SafetyDashboard section="overview" onNavigate={selectMenu} />
               )}
               </SafetyPicProvider>
+            </section>
+          ) : isIwcPicMeeting ? (
+            <section className="content repair-content">
+              <IwcPicProvider>
+                {active === "followup" ? <PicIwcFollowup />
+                  : active === "iwc-abnormality" ? <PicIwcAbnormality />
+                  : active === "iwc-plan" ? <PicIwcPlan />
+                  : active === "iwc-monitor" ? <IwcMonitoring />
+                  : <PicIwcHome />}
+              </IwcPicProvider>
             </section>
           ) : (
             <ShellContent

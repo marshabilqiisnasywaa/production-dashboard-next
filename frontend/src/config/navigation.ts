@@ -151,6 +151,15 @@ export const monitoringGroup: NavGroup = {
         { label: "GA Admin", key: "safety-ga-admin", href: "/morning-meeting", icon: "users", mode: morningMeetingMode, area: "safety", allowedRoles: ["PIC Area"] },
       ],
     },
+    {
+      label: "Area Monitoring",
+      key: "iwc-monitor",
+      href: "/iwc",
+      icon: "clipboard",
+      mode: morningMeetingMode,
+      area: "iwc",
+      allowedRoles: ["PIC Area"],
+    },
   ],
 };
 
@@ -170,6 +179,8 @@ export const laporanGroup: NavGroup = {
     { label: "Daily Plan", key: "cost-daily-plan", href: "/cost/pic-plan", icon: "calendar", mode: morningMeetingMode, area: "cost", allowedRoles: ["PIC Area"] },
     { label: "Abnormality", key: "safety-abnormality", href: "/safety/pic-abnormality", icon: "alert", mode: morningMeetingMode, area: "safety", allowedRoles: ["PIC Area"] },
     { label: "Daily Plan", key: "safety-daily-plan", href: "/safety/pic-plan", icon: "calendar", mode: morningMeetingMode, area: "safety", allowedRoles: ["PIC Area"] },
+    { label: "Abnormality", key: "iwc-abnormality", href: "/iwc/pic-abnormality", icon: "alert", mode: morningMeetingMode, area: "iwc", allowedRoles: ["PIC Area"] },
+    { label: "Daily Plan", key: "iwc-plan", href: "/iwc/pic-plan", icon: "calendar", mode: morningMeetingMode, area: "iwc", allowedRoles: ["PIC Area"] },
   ],
 };
 
@@ -422,6 +433,7 @@ const areaNavLabels: Record<PicAreaKey, string> = {
   repair: "Repair",
   cost: "Cost",
   safety: "Safety, ISC, GA",
+  iwc: "IWC Launch",
 };
 
 function modulesForGroup(title: AccessGroupTitle): AccessModuleKey[] {

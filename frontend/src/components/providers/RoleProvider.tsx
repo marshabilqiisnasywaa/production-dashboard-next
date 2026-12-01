@@ -3,7 +3,7 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from "re
 import type { AccessModuleKey } from "@/config/access";
 import type { Role } from "@/types/morningMeeting";
 
-export type PicAreaKey = "assembly" | "packing" | "material" | "qc" | "service" | "repair" | "cost" | "safety";
+export type PicAreaKey = "assembly" | "packing" | "material" | "qc" | "service" | "repair" | "cost" | "safety" | "iwc";
 
 export type AppUser = {
   id: string;
@@ -43,6 +43,7 @@ export const picAreaOptions: { key: PicAreaKey; label: string }[] = [
   { key: "repair", label: "Repair" },
   { key: "cost", label: "Cost" },
   { key: "safety", label: "Safety, ISC, GA" },
+  { key: "iwc", label: "IWC Launch" },
 ];
 
 export function RoleProvider({ children }: { children: ReactNode }) {

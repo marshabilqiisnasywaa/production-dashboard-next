@@ -8,7 +8,7 @@ import { hostAbnormalities, type HostAbnormality } from "@/features/morning-meet
  * semua layar sudah membaca lewat useAbnormalities().
  */
 
-export type AbnormalityAreaKey = "repair" | "service" | "qc" | "assembly" | "cost" | "safety";
+export type AbnormalityAreaKey = "repair" | "service" | "qc" | "assembly" | "cost" | "safety" | "iwc";
 
 export type SharedAbnormality = HostAbnormality & {
   /** Modul PIC asal data. Kosong = data bawaan Host/HOD (tidak punya modul PIC). */

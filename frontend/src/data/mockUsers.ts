@@ -55,6 +55,7 @@ export const mockUsers: MockUser[] = [
   picUser("24010007", "Alvin Chandra", ["cost"]),
   picUser("24010008", "As'ad", ["safety"]),
   picUser("24010009", "Reynard", ["assembly", "cost"]),
+  picUser("24010010", "Ramdani", ["iwc"]),
   roleUser("24020001", "Marsha", "Host"),
   roleUser("24020002", "Koh Alvin", "HOD"),
   roleUser("24020003", "Admin Sistem", "Admin"),
