@@ -185,16 +185,6 @@ export default function LoginPage() {
                         {chip.label}
                       </button>
                     ))}
-                    {multiAreaUser && (
-                      <button
-                        type="button"
-                        className={`mml-login__chip${demoArea === MULTI_AREA_KEY ? " mml-login__chip--active" : ""}`}
-                        aria-pressed={demoArea === MULTI_AREA_KEY}
-                        onClick={() => pickDemoArea(MULTI_AREA_KEY, multiAreaUser)}
-                      >
-                        PIC 2 area
-                      </button>
-                    )}
                   </div>
                 </div>
               )}
