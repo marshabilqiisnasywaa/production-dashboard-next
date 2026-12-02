@@ -132,6 +132,7 @@ class FlowchartCreate(CamelModel):
 
 class FlowchartUpdate(CamelModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
+    kind: Literal["image", "board"] | None = None
     board: dict | None = None
     sort_order: int | None = None
     phase: Literal["pre", "during", "post"] | None = None

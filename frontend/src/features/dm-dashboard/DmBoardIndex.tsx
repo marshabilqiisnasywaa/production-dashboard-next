@@ -35,10 +35,10 @@ type LoadState =
 type StatusFilter = "all" | DmBoardListItem["status"];
 
 const FILTERS: { key: StatusFilter; label: string }[] = [
-  { key: "all", label: "Semua" },
   { key: "running", label: "Berjalan" },
   { key: "idle", label: "Idle" },
   { key: "stopped", label: "Berhenti" },
+  { key: "all", label: "Semua" },
 ];
 
 /** Isi tab "Line": logika lama DmBoardIndex (fetch, cari, filter status, daftar per workshop). */

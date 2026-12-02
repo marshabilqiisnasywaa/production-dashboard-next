@@ -172,13 +172,26 @@ def update_flowchart(
         row.requirements = list(payload.requirements)
     if "contacts" in fields and payload.contacts is not None:
         row.contacts = [item.model_dump() for item in payload.contacts]
-    if "board" in fields:
-        if row.kind != "board":
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Hanya flowchart board yang boleh memiliki data board.")
-        row.board = payload.board
+    old_kind = row.kind
+    old_name = row.image_name
+
+    if "kind" in fields and payload.kind is not None:
+        row.kind = payload.kind
+
+    if row.kind == "board":
+        if "board" in fields:
+            row.board = payload.board
+        if old_kind == "image":
+            row.image_name = None
+    else:
+        row.board = None
 
     db.commit()
     db.refresh(row)
+
+    if old_kind == "image" and row.kind == "board":
+        delete(old_name)
+
     return flowchart_out(row)
 
 
