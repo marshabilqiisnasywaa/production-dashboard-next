@@ -266,7 +266,7 @@ export default function DmAdminSidebar({
       {/* Brand / Logo */}
       <div className="dm-admin-sidebar-brand">
         <span className="dml-logo">
-          <IconGauge size={20} />
+          <img src="/assets/Logo-DM.png" alt="DM" />
         </span>
         <div className="dm-admin-brand-copy">
           <div className="dm-admin-brand-row">

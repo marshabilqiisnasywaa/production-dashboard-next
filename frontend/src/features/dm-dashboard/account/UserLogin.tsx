@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { IconGauge } from "@/components/ui/icons";
 import LanguageMenu from "@/components/ui/LanguageMenu";
 import { InlineSpinner, SessionLoader } from "@/components/ui/LoadingState";
 import { ApiError, accountApi, getToken, setToken } from "../api";
@@ -183,7 +182,7 @@ export default function UserLogin() {
         />
         <div className="dml-login__brandbar">
           <span className="dml-login__logo">
-            <IconGauge size={24} />
+            <img src="/assets/Logo-DM.png" alt="DM" />
           </span>
           <strong>DM Digital</strong>
         </div>

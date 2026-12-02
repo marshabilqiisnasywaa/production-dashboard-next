@@ -218,7 +218,7 @@ export default function DmBoardIndex() {
       </svg>
       <div className="dmi">
         <nav className="dmi-top" aria-label={uiText("Navigasi utama")}>
-          <span className="dmi-brand">{uiText("DM Triangle Team")}</span>
+          <span className="dmi-brand"><img src="/assets/Logo-DM.png" alt={uiText("DM Triangle Team") as string} /><span>{uiText("DM Triangle Team")}</span></span>
           <div className="dmi-tabs" role="tablist" aria-label={uiText("Menu dashboard")}>
             {TABS.map((t) => (
               <button

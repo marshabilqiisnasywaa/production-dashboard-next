@@ -104,7 +104,7 @@ export function LeaderSidebar() {
       brand={
         <>
           <span className="dml-logo">
-            <IconGauge size={22} />
+            <img src="/assets/Logo-DM.png" alt="DM" />
           </span>
           <strong>{uiText("DM Digital")}</strong>
         </>
