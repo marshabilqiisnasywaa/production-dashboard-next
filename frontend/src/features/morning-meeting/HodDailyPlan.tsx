@@ -9,9 +9,10 @@ import { useAssemblyPlans } from "@/features/pic-assembly/assemblyPlanStore";
 import { useCostPlans } from "@/features/cost/costPlanStore";
 import { useSafetyPlans } from "@/features/safety/safetyPlanStore";
 import { useIwcPlans } from "@/features/iwc/iwcPlanStore";
+import { useE2ePlans } from "@/features/e2e-delivery/e2ePlanStore";
 import "./HodDailyPlan.css";
 
-const dailyPlanAreaOrder: PicAreaKey[] = ["repair", "service", "qc", "assembly", "cost", "safety", "iwc"];
+const dailyPlanAreaOrder: PicAreaKey[] = ["repair", "service", "qc", "assembly", "cost", "safety", "iwc", "e2e"];
 
 function planTimestamp(plan: PicPlanRecord): number {
   const match = plan.createdAt.match(/(\d{1,2})[.:](\d{2})(?:\s*([AP]M))?/i);
@@ -36,6 +37,7 @@ export default function HodDailyPlan() {
   const costPlans = useCostPlans();
   const safetyPlans = useSafetyPlans();
   const iwcPlans = useIwcPlans();
+  const e2ePlans = useE2ePlans();
   const [activeArea, setActiveArea] = useState<PicAreaKey | "all">("all");
 
   const plansByArea = useMemo<Partial<Record<PicAreaKey, PicPlanRecord[]>>>(() => ({
@@ -46,7 +48,8 @@ export default function HodDailyPlan() {
     cost: newestFirst(costPlans),
     safety: newestFirst(safetyPlans),
     iwc: newestFirst(iwcPlans),
-  }), [repairPlans, servicePlans, qcPlans, assemblyPlans, costPlans, safetyPlans, iwcPlans]);
+    e2e: newestFirst(e2ePlans),
+  }), [repairPlans, servicePlans, qcPlans, assemblyPlans, costPlans, safetyPlans, iwcPlans, e2ePlans]);
 
   const allPlans = useMemo(() => newestFirst(dailyPlanAreaOrder.flatMap((area) => plansByArea[area] ?? [])), [plansByArea]);
   const tabs = useMemo(() => dailyPlanAreaOrder.map((area) => ({

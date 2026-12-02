@@ -33,6 +33,7 @@ const DEFAULT_KATEGORI: Record<AbnormalityAreaKey, KategoriSQCDIP> = {
   cost: "C",
   safety: "S",
   iwc: "D",
+  e2e: "D",
 };
 
 const BULAN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

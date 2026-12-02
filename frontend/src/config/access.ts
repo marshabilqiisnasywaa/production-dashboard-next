@@ -46,6 +46,9 @@ export type AccessModuleKey =
   | "cost-daily-plan"
   | "safety-abnormality"
   | "safety-daily-plan"
+  | "e2e-monitor"
+  | "e2e-abnormality"
+  | "e2e-plan"
   | "iwc-monitor"
   | "iwc-abnormality"
   | "iwc-plan"
@@ -85,6 +88,7 @@ export const accessModuleOrder: readonly AccessModuleKey[] = [
   "assembly-monitor",
   "cost-area-monitoring",
   "safety-area-monitoring",
+  "e2e-monitor",
   "iwc-monitor",
   "hod-daily-plan",
   "Abnormality",
@@ -99,6 +103,8 @@ export const accessModuleOrder: readonly AccessModuleKey[] = [
   "cost-daily-plan",
   "safety-abnormality",
   "safety-daily-plan",
+  "e2e-abnormality",
+  "e2e-plan",
   "iwc-abnormality",
   "iwc-plan",
   "user-management",
@@ -116,6 +122,7 @@ export const accessModuleRules: Record<AccessModuleKey, AccessModuleRule> = {
   "assembly-monitor": { group: "MONITORING", label: "Area Monitoring", roles: ["HOD", "Admin", "PIC Area"], area: "assembly" },
   "cost-area-monitoring": { group: "MONITORING", label: "Area Monitoring", roles: ["HOD", "Admin", "PIC Area"], area: "cost" },
   "safety-area-monitoring": { group: "MONITORING", label: "Area Monitoring", roles: ["HOD", "Admin", "PIC Area"], area: "safety" },
+  "e2e-monitor": { group: "MONITORING", label: "Area Monitoring", roles: ["HOD", "Admin", "PIC Area"], area: "e2e" },
   "iwc-monitor": { group: "MONITORING", label: "Area Monitoring", roles: ["HOD", "Admin", "PIC Area"], area: "iwc" },
   "hod-daily-plan": { group: "REPORTS", label: "Daily Plan", roles: ["HOD"] },
   Abnormality: { group: "REPORTS", label: "Abnormality", roles: ["PIC Area"], area: "repair" },
@@ -130,12 +137,14 @@ export const accessModuleRules: Record<AccessModuleKey, AccessModuleRule> = {
   "cost-daily-plan": { group: "REPORTS", label: "Daily Plan", roles: ["PIC Area"], area: "cost" },
   "safety-abnormality": { group: "REPORTS", label: "Abnormality", roles: ["PIC Area"], area: "safety" },
   "safety-daily-plan": { group: "REPORTS", label: "Daily Plan", roles: ["PIC Area"], area: "safety" },
+  "e2e-abnormality": { group: "REPORTS", label: "Abnormality", roles: ["PIC Area"], area: "e2e" },
+  "e2e-plan": { group: "REPORTS", label: "Daily Plan", roles: ["PIC Area"], area: "e2e" },
   "iwc-abnormality": { group: "REPORTS", label: "Abnormality", roles: ["PIC Area"], area: "iwc" },
   "iwc-plan": { group: "REPORTS", label: "Daily Plan", roles: ["PIC Area"], area: "iwc" },
   "user-management": { group: "ADMINISTRASI", label: "Atur User", roles: ["Admin"] },
 };
 
-const allPicAreas: PicAreaKey[] = ["assembly", "packing", "material", "qc", "service", "repair", "cost", "safety", "iwc"];
+const allPicAreas: PicAreaKey[] = ["assembly", "packing", "material", "qc", "service", "repair", "cost", "safety", "iwc", "e2e"];
 
 export function isAccessModuleKey(value: string): value is AccessModuleKey {
   return value in accessModuleRules;

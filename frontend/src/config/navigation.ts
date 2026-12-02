@@ -93,6 +93,7 @@ export const monitoringGroup: NavGroup = {
         { label: "Quality", key: "service-qualitas", href: "/service/qualitas", icon: "shield", mode: morningMeetingMode, area: "service", allowedRoles: ["PIC Area"] },
       ],
     },
+    { label: "Area Monitoring", key: "e2e-monitor", href: "/e2e", icon: "truck", mode: morningMeetingMode, area: "e2e", allowedRoles: ["PIC Area"] },
     {
       label: "Area Monitoring",
       key: "qc-monitor",
@@ -179,6 +180,8 @@ export const laporanGroup: NavGroup = {
     { label: "Daily Plan", key: "cost-daily-plan", href: "/cost/pic-plan", icon: "calendar", mode: morningMeetingMode, area: "cost", allowedRoles: ["PIC Area"] },
     { label: "Abnormality", key: "safety-abnormality", href: "/safety/pic-abnormality", icon: "alert", mode: morningMeetingMode, area: "safety", allowedRoles: ["PIC Area"] },
     { label: "Daily Plan", key: "safety-daily-plan", href: "/safety/pic-plan", icon: "calendar", mode: morningMeetingMode, area: "safety", allowedRoles: ["PIC Area"] },
+    { label: "Abnormality", key: "e2e-abnormality", href: "/e2e/pic-abnormality", icon: "alert", mode: morningMeetingMode, area: "e2e", allowedRoles: ["PIC Area"] },
+    { label: "Daily Plan", key: "e2e-plan", href: "/e2e/pic-plan", icon: "calendar", mode: morningMeetingMode, area: "e2e", allowedRoles: ["PIC Area"] },
     { label: "Abnormality", key: "iwc-abnormality", href: "/iwc/pic-abnormality", icon: "alert", mode: morningMeetingMode, area: "iwc", allowedRoles: ["PIC Area"] },
     { label: "Daily Plan", key: "iwc-plan", href: "/iwc/pic-plan", icon: "calendar", mode: morningMeetingMode, area: "iwc", allowedRoles: ["PIC Area"] },
   ],
@@ -434,6 +437,7 @@ const areaNavLabels: Record<PicAreaKey, string> = {
   cost: "Cost",
   safety: "Safety, ISC, GA",
   iwc: "IWC Launch",
+  e2e: "End-to-End Delivery",
 };
 
 function modulesForGroup(title: AccessGroupTitle): AccessModuleKey[] {

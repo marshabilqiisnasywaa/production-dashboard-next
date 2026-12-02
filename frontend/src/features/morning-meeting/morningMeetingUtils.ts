@@ -18,7 +18,7 @@ export const kpiAreaMap: Record<string, PicAreaKey> = {
   "single-labor-cost": "cost",
   ngp: "qc",
   "losses-material": "material",
-  "end-to-end-delivery-time": "assembly",
+  "end-to-end-delivery-time": "e2e",
   "wo-close-3d-on-time": "material",
   "big-problem": "qc",
   "battery-safety": "qc",
