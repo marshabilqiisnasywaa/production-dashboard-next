@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { IconAlert, IconCheckCircle } from "@/components/ui/icons";
 import { scanFace, type ScanStep } from "../faceScan";
+import { useAutoFaceDetect, type DetectFeedback, type DetectorStatus } from "../hooks/useAutoFaceDetect";
 import { useMeetingApi } from "../MeetingApiContext";
 import type { AttendanceRecord, GuestRecord, MeetingMember } from "../types";
 import { formatClock } from "../utils";
@@ -77,11 +78,29 @@ function Chevron({ direction }: { direction: "left" | "right" }) {
   );
 }
 
-function frameClass(scanning: boolean, result: Result): string {
-  if (scanning) return "dml-mt-cam__frame is-scanning";
+function frameClass(scanning: boolean, holding: boolean, result: Result): string {
+  if (scanning || holding) return "dml-mt-cam__frame is-scanning";
   if (result)
     return result.ok ? "dml-mt-cam__frame is-ok" : "dml-mt-cam__frame is-fail";
   return "dml-mt-cam__frame";
+}
+
+function idleStatusText(
+  autoScan: boolean,
+  detectorStatus: DetectorStatus,
+  feedback: DetectFeedback
+): string {
+  if (!autoScan) return "Menunggu member berikutnya…";
+  if (detectorStatus === "loading") return "Menyiapkan deteksi wajah otomatis…";
+  if (detectorStatus === "error") return "Deteksi otomatis tidak tersedia, gunakan tombol Scan wajah.";
+  if (detectorStatus === "ready") {
+    if (feedback === "holding") return "Wajah terdeteksi, tahan sebentar…";
+    if (feedback === "multiple") return "Terdeteksi lebih dari 1 wajah. Mendekat satu per satu.";
+    if (feedback === "too_far") return "Dekatkan wajah ke bingkai kamera.";
+    if (feedback === "off_center") return "Posisikan wajah di tengah bingkai.";
+    if (feedback === "wait_exit") return "Silakan bergeser untuk peserta berikutnya…";
+  }
+  return "Menunggu member berikutnya…";
 }
 
 /** Step 2: camera + face frame. Members scan one by one; "Selesai Presensi" records everyone else as absent. */
@@ -100,7 +119,9 @@ export function AttendanceScanner({
   const api = useMeetingApi();
   const isLateAttendance = mode === "late";
   const videoRef = useRef<HTMLVideoElement>(null);
+  const scanLockRef = useRef(false);
   const [camera, setCamera] = useState<"loading" | "on" | "off">("loading");
+  const [autoScan, setAutoScan] = useState(true);
   const [scanning, setScanning] = useState(false);
   const [step, setStep] = useState<ScanStep | null>(null);
   const [result, setResult] = useState<Result>(null);
@@ -168,7 +189,8 @@ export function AttendanceScanner({
 
   async function handleScan() {
     const video = videoRef.current;
-    if (scanning || !video || sessionDbId === null) return;
+    if (scanLockRef.current || scanning || !video || sessionDbId === null) return;
+    scanLockRef.current = true;
     setScanning(true);
     setResult(null);
     try {
@@ -177,10 +199,24 @@ export function AttendanceScanner({
     } catch (err) {
       setResult({ ok: false, message: err instanceof Error ? err.message : "Scan gagal. Coba lagi." });
     } finally {
+      scanLockRef.current = false;
       setScanning(false);
       setStep(null);
     }
   }
+
+  const { detectorStatus, feedback, isFaceHolding } = useAutoFaceDetect({
+    videoRef,
+    enabled: autoScan,
+    cameraReady: camera === "on",
+    scanning,
+    hasOverlay: result !== null || guestCandidate !== null,
+    lastResultOk: result ? result.ok : null,
+    sessionKey: sessionDbId,
+    onTrigger: () => {
+      void handleScan();
+    },
+  });
 
   function applyScan(scan: DmFaceScan) {
     if (scan.guestCandidate) {
@@ -251,6 +287,7 @@ export function AttendanceScanner({
     (isLateAttendance ||
       (presentCount > 0 && (!requireAllPresent || pending.length === 0)));
   const canScan = !scanning && !guestCandidate && camera === "on" && sessionDbId !== null;
+  const autoScanReady = autoScan && detectorStatus !== "error";
 
   return (
     <Card
@@ -258,7 +295,11 @@ export function AttendanceScanner({
         isLateAttendance ? uiText("Presensi Peserta Terlambat") : uiText("Presensi Berlangsung")
       }
       subtitle={
-        isLateAttendance ? uiText("ScaN wajah peserta") : uiText("Arahkan wajah ke kamera dan klik scan")
+        autoScanReady
+          ? uiText("Arahkan wajah ke kamera untuk absen otomatis")
+          : isLateAttendance
+          ? uiText("ScaN wajah peserta")
+          : uiText("Arahkan wajah ke kamera dan klik scan")
       }
     >
       <div className="dml-mt-cam">
@@ -270,7 +311,7 @@ export function AttendanceScanner({
               : uiText("Kamera tidak tersedia. Izinkan akses kamera di browser.")}
           </div>
         )}
-        <span className={frameClass(scanning, result)} aria-hidden="true" />
+        <span className={frameClass(scanning, isFaceHolding, result)} aria-hidden="true" />
         {scanning && (
           <div className="dml-mt-cam__prompt" aria-hidden="true">
             {stepNumber(step) !== null && (
@@ -356,10 +397,21 @@ export function AttendanceScanner({
         {!scanning && result && !result.ok && (
           <span className="is-fail">{"message" in result ? uiText(result.message) : null}</span>
         )}
-        {!scanning && !result && <span>{uiText("Menunggu member berikutnya…")}</span>}
+        {!scanning && !result && (
+          <span>{uiText(idleStatusText(autoScan, detectorStatus, feedback))}</span>
+        )}
       </div>
 
       <div className="dml-mt-scanactions">
+        <Button
+          variant="outline"
+          size="lg"
+          aria-pressed={autoScan}
+          disabled={scanning || detectorStatus === "error"}
+          onClick={() => setAutoScan((prev) => !prev)}
+        >
+          {autoScan ? uiText("Auto-scan: Aktif") : uiText("Auto-scan: Mati")}
+        </Button>
         <Button
           variant="outline"
           size="lg"

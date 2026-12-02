@@ -10,6 +10,20 @@ const STRAIGHT_MS = 900;
 const TURN_MS = 1800;
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const challengeOptionalByApi = new WeakMap<MeetingApi, Set<number>>();
+
+function isChallengeOptional(api: MeetingApi, sessionDbId: number): boolean {
+  return challengeOptionalByApi.get(api)?.has(sessionDbId) ?? false;
+}
+
+function markChallengeOptional(api: MeetingApi, sessionDbId: number): void {
+  let sessions = challengeOptionalByApi.get(api);
+  if (!sessions) {
+    sessions = new Set<number>();
+    challengeOptionalByApi.set(api, sessions);
+  }
+  sessions.add(sessionDbId);
+}
 
 function captureFrame(video: HTMLVideoElement): Promise<Blob> {
   if (!video.videoWidth) throw new Error("Kamera belum siap.");
@@ -29,22 +43,30 @@ export async function scanFace(
   onStep: (step: ScanStep) => void,
   api: MeetingApi = meetingApi,
 ): Promise<DmFaceScan> {
-  const challenge = await api.faceChallenge(sessionDbId);
   const frames: Blob[] = [];
+  let token: string | null = null;
 
-  if (challenge.required) {
-    onStep({ kind: "straight" });
-    await wait(STRAIGHT_MS);
-    frames.push(await captureFrame(video));
-    onStep({ kind: "turn", direction: challenge.direction });
-    await wait(TURN_MS / 2);
-    frames.push(await captureFrame(video));
-    await wait(TURN_MS / 2);
+  if (isChallengeOptional(api, sessionDbId)) {
     frames.push(await captureFrame(video));
   } else {
-    frames.push(await captureFrame(video));
+    const challenge = await api.faceChallenge(sessionDbId);
+    token = challenge.token;
+
+    if (challenge.required) {
+      onStep({ kind: "straight" });
+      await wait(STRAIGHT_MS);
+      frames.push(await captureFrame(video));
+      onStep({ kind: "turn", direction: challenge.direction });
+      await wait(TURN_MS / 2);
+      frames.push(await captureFrame(video));
+      await wait(TURN_MS / 2);
+      frames.push(await captureFrame(video));
+    } else {
+      markChallengeOptional(api, sessionDbId);
+      frames.push(await captureFrame(video));
+    }
   }
 
   onStep({ kind: "sending" });
-  return api.faceScan(sessionDbId, frames, challenge.token);
+  return api.faceScan(sessionDbId, frames, token);
 }
