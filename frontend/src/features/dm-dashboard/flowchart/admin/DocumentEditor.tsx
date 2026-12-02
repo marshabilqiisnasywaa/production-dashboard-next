@@ -3,13 +3,14 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, LayoutTemplate, Plus, Trash2, Upload } from "lucide-react";
+import { ArrowLeft, Eye, LayoutTemplate, Plus, Trash2, Upload } from "lucide-react";
 import { useUiText } from "@/locales/useUiText";
 import { flowchartApi } from "../../api";
 import type { Flowchart, FlowchartContact, FlowchartPhase, FlowchartStatus } from "../types";
 import { FLOWCHART_PHASES } from "../types";
-import { emptyBoard, fromBoard } from "../board/boardModel";
+import { emptyBoard } from "../board/boardModel";
 import DocumentView from "../DocumentView";
+import FlowchartImageViewer from "../FlowchartImageViewer";
 
 const FlowchartCanvas = dynamic(() => import("../board/FlowchartCanvas"), { ssr: false });
 
@@ -31,6 +32,7 @@ export default function DocumentEditor({ id, onClose }: { id: number | null; onC
   const [board, setBoard] = useState(emptyBoard());
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -41,6 +43,16 @@ export default function DocumentEditor({ id, onClose }: { id: number | null; onC
   const [copyDocs, setCopyDocs] = useState<Flowchart[]>([]);
   const [currentId, setCurrentId] = useState<number | null>(id);
   const [employees, setEmployees] = useState<{ id: number; name: string }[]>([]);
+
+  useEffect(() => {
+    if (!imageFile) {
+      setImagePreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(imageFile);
+    setImagePreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [imageFile]);
 
   useEffect(() => {
     let cancelled = false;
@@ -133,6 +145,11 @@ export default function DocumentEditor({ id, onClose }: { id: number | null; onC
         if (kind === "image" && imageFile) await flowchartApi.uploadImage(doc.id, imageFile);
       } else {
         doc = await flowchartApi.update(currentId, input);
+        if (kind === "image" && imageFile) {
+          const uploaded = await flowchartApi.uploadImage(currentId, imageFile);
+          setImageUrl(uploaded.imageUrl);
+          setImageFile(null);
+        }
       }
       setDirty(false); setSaved(true); setStatus(doc.status);
       onClose();
@@ -160,20 +177,19 @@ export default function DocumentEditor({ id, onClose }: { id: number | null; onC
 
   const previewDoc: Flowchart = {
     id: currentId ?? 0, title: title || uiText("Dokumen tanpa judul") as string, kind: kind ?? "board",
-    imageUrl: imageUrl, sortOrder: 0,     updatedAt: new Date().toISOString(), phase, purpose, scope,    effectiveDate: effectiveDate || null, version, owner, approver, status, board, requirements: requirements.filter((item) => item.trim()),
+    imageUrl: imagePreviewUrl ?? imageUrl, sortOrder: 0,     updatedAt: new Date().toISOString(), phase, purpose, scope,    effectiveDate: effectiveDate || null, version, owner, approver, status, board, requirements: requirements.filter((item) => item.trim()),
     contacts: contacts.filter((item) => item.role.trim() || item.name.trim() || item.phone.trim()),
   };
 
   return (
     <div className="dmfc-document-editor">
-      <div className="dmfc-document-editor__bar">
-        <button type="button" className="dm-admin-btn is-secondary" onClick={close}><ArrowLeft size={16} />{uiText("Kembali")}</button>
-        <div className="dmfc-document-editor__status" role="status">{saving ? uiText("Menyimpan...") : saved ? uiText("Tersimpan") : dirty ? uiText("Belum disimpan") : uiText("Tidak ada perubahan")}</div>
-        <div className="dmfc-document-editor__actions">
-          {kind === null && <><button type="button" className="dm-admin-btn is-secondary" onClick={() => { setKind("board"); markDirty(); }}><LayoutTemplate size={15} />{uiText("Buat board")}</button><label className="dm-admin-btn is-secondary dmfc-top-upload"><Upload size={15} />{uiText("Upload gambar")}<input type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) { setKind("image"); setImageFile(file); markDirty(); } }} /></label></>}
-          <button type="button" className="dm-admin-btn is-secondary" onClick={() => setPreview(true)}>{uiText("Pratinjau")}</button>
+      <div className="dmfc-document-editor__actions-bar">
+        <button type="button" className="dm-admin-btn is-secondary dmfc-back-button" onClick={close}><ArrowLeft size={16} />{uiText("Kembali")}</button>
+        <div className="dmfc-document-editor__right-actions">
+          <button type="button" className="dmfc-icon-action dmfc-preview-button" title={uiText("Pratinjau")} aria-label={uiText("Pratinjau") as string} onClick={() => setPreview(true)}><Eye size={18} /></button>
           <label className="dmfc-status-switch"><span>{uiText(status === "draft" ? "Draft" : "Terbit")}</span><input type="checkbox" checked={status === "published"} onChange={(event) => { setStatus(event.target.checked ? "published" : "draft"); markDirty(); }} /><i /></label>
-          <button type="button" className="dm-admin-btn is-primary" disabled={saving} onClick={() => void save()}>{saving ? uiText("Menyimpan...") : uiText("Simpan")}</button>
+          <div className="dmfc-document-editor__status" role="status">{saving ? uiText("Menyimpan...") : saved ? uiText("Tersimpan") : dirty ? uiText("Belum disimpan") : uiText("Tidak ada perubahan")}</div>
+          <button type="button" className="dm-admin-btn is-primary dmfc-save-button" disabled={saving} onClick={() => void save()}>{saving ? uiText("Menyimpan...") : uiText("Simpan")}</button>
         </div>
       </div>
 
@@ -202,7 +218,7 @@ export default function DocumentEditor({ id, onClose }: { id: number | null; onC
           <div className="dmfc-contact-editor">{contacts.map((item, index) => <div key={index}><input value={item.role} placeholder={uiText("Peran")} onChange={(event) => { setContacts((items) => items.map((value, i) => i === index ? { ...value, role: event.target.value } : value)); markDirty(); }} /><input value={item.name} placeholder={uiText("Nama")} onChange={(event) => { setContacts((items) => items.map((value, i) => i === index ? { ...value, name: event.target.value } : value)); markDirty(); }} /><input value={item.phone} placeholder={uiText("Telepon")} onChange={(event) => { setContacts((items) => items.map((value, i) => i === index ? { ...value, phone: event.target.value } : value)); markDirty(); }} /><button type="button" aria-label={uiText("Hapus")} onClick={() => { setContacts((items) => items.filter((_, i) => i !== index)); markDirty(); }}><Trash2 size={15} /></button></div>)}</div>
         </section>
 
-        <section className="dmfc-document-card dmfc-document-card--flowchart"><h2>{uiText("Flowchart")}</h2>{kind === null && <p>{uiText("Pilih Buat board atau Upload gambar di bagian atas.")}</p>}{kind === "board" && <div className="dmfc-inline-board"><FlowchartCanvas ref={canvasRef} initial={board} onDirty={markDirty} /><div className="dmfc-inline-board-actions"><button type="button" className="dm-admin-btn is-secondary" onClick={save}>{saving ? uiText("Menyimpan...") : uiText("Simpan flowchart")}</button></div></div>}{kind === "image" && <p>{uiText(imageFile?.name || "Gambar flowchart")}</p>}</section>
+        <section className="dmfc-document-card dmfc-document-card--flowchart"><div className="dmfc-document-card__head"><h2>{uiText("Flowchart")}</h2>{kind === "image" && <label className="dm-admin-btn is-secondary dmfc-image-replace"><Upload size={15} />{uiText("Ganti gambar")}<input type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) { setImageFile(file); markDirty(); } }} /></label>}</div>{kind === null && <div className="dmfc-flowchart-choice"><p>{uiText("Pilih cara membuat flowchart")}</p><div className="dmfc-flowchart-choice__actions"><button type="button" className="dm-admin-btn is-primary" onClick={() => { setKind("board"); markDirty(); }}><LayoutTemplate size={16} />{uiText("Buat board")}</button><label className="dm-admin-btn is-secondary dmfc-top-upload"><Upload size={16} />{uiText("Upload gambar")}<input type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) { setKind("image"); setImageFile(file); markDirty(); } }} /></label></div></div>}{kind === "board" && <div className="dmfc-inline-board"><FlowchartCanvas ref={canvasRef} initial={board} onDirty={markDirty} /></div>}{kind === "image" && <div className="dmfc-inline-image"><FlowchartImageViewer src={imagePreviewUrl ?? imageUrl} title={title || uiText("Flowchart") as string} /><p className="dmfc-inline-image__name">{uiText(imageFile?.name || "Gambar flowchart")}</p></div>}</section>
       </div>
 
       {copyOpen && typeof document !== "undefined" && createPortal(

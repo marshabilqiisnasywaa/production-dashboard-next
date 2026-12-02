@@ -776,6 +776,7 @@ function AdminWorkspace({
               activeTab === "users" ||
               activeTab === "sqdip" ||
               activeTab === "perf" ||
+              activeTab === "flowchart" ||
               activeTab === "abnormal" ||
 activeTab === "problems"
   ? " is-bare"

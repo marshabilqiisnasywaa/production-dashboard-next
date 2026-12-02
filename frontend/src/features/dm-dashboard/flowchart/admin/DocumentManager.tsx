@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, Eye, FileText, LayoutTemplate, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
+import { ChevronDown, Eye, FileText, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
 import { useUiText } from "@/locales/useUiText";
 import { flowchartApi } from "../../api";
 import type { FlowchartListItem, FlowchartPhase } from "../types";
 import { FLOWCHART_PHASES } from "../types";
-import { flowchartImageSrc } from "../types";
 import DocumentEditor from "./DocumentEditor";
 import DocumentView from "../DocumentView";
 import { addManualProcedure, listManualProcedures, removeManualProcedure, type ManualProcedure } from "../manualProcedures";
@@ -20,14 +19,7 @@ export default function DocumentManager() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editorId, setEditorId] = useState<number | null | undefined>(undefined);
-  const [addOpen, setAddOpen] = useState(false);
-  const [uploadOpen, setUploadOpen] = useState(false);
   const [preview, setPreview] = useState<number | null>(null);
-  const addRef = useRef<HTMLDivElement>(null);
-  const [title, setTitle] = useState("");
-  const [file, setFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
   const [managerTab, setManagerTab] = useState<"documents" | "manual">("documents");
   const [manualItems, setManualItems] = useState<ManualProcedure[]>([]);
   const [manualTitle, setManualTitle] = useState("");
@@ -44,12 +36,6 @@ export default function DocumentManager() {
 
   useEffect(() => { void load(); }, []);
   useEffect(() => { void listManualProcedures().then(setManualItems).catch((cause) => setManualError(cause instanceof Error ? cause.message : uiText("Prosedur Manual gagal dimuat."))); }, []);
-  useEffect(() => {
-    if (!addOpen) return;
-    const close = (event: PointerEvent) => { if (!addRef.current?.contains(event.target as Node)) setAddOpen(false); };
-    document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
-  }, [addOpen]);
 
   const counts = useMemo(() => {
     const base: Record<FlowchartPhase, number> = { pre: 0, during: 0, post: 0 };
@@ -117,18 +103,6 @@ export default function DocumentManager() {
     setManualItems(await listManualProcedures());
   };
 
-  const upload = async () => {
-    setUploadError(null);
-    if (!title.trim()) { setUploadError(uiText("Judul dokumen wajib diisi.")); return; }
-    if (!file) { setUploadError(uiText("Pilih file gambar.")); return; }
-    setUploading(true);
-    try {
-      const doc = await flowchartApi.create({ title: title.trim(), kind: "image", status: "published", phase: "during" });
-      await flowchartApi.uploadImage(doc.id, file);
-      setUploadOpen(false); setTitle(""); setFile(null); await load();
-    } catch (cause) { setUploadError(cause instanceof Error ? cause.message : uiText("Dokumen gagal diunggah.")); }
-    finally { setUploading(false); }
-  };
 
   if (editorId !== undefined) {
     return <DocumentEditor id={editorId} onClose={() => setEditorId(undefined)} />;
@@ -164,10 +138,7 @@ export default function DocumentManager() {
         <h2>{uiText("Daftar Dokumen")}</h2>
         <div className="dmfc-document-toolbar__right">
           <label className="dmfc-document-search"><Search size={17} /><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={uiText("Cari dokumen...")} /></label>
-          <div className="dmfc-add-menu-wrap" ref={addRef}>
-            <button type="button" className="dm-admin-btn is-primary dmfc-add-button" onClick={() => setAddOpen((open) => !open)}><Plus size={16} />{uiText("Tambah")}<ChevronDown size={15} /></button>
-            {addOpen && <div className="dmfc-add-menu" role="menu"><button type="button" role="menuitem" onClick={() => { setAddOpen(false); setUploadOpen(true); }}><Upload size={16} />{uiText("Upload Gambar")}</button><button type="button" role="menuitem" onClick={() => { setAddOpen(false); setEditorId(null); }}><LayoutTemplate size={16} />{uiText("Buat Board")}</button></div>}
-          </div>
+          <button type="button" className="dm-admin-btn is-primary dmfc-add-button" onClick={() => setEditorId(null)}><Plus size={16} />{uiText("Tambah")}</button>
         </div>
       </div>
 
@@ -179,7 +150,6 @@ export default function DocumentManager() {
         </div>
       )}
 
-      {uploadOpen && <div className="dmfc-board-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setUploadOpen(false); }}><div className="dmfc-board-modal" role="dialog" aria-modal="true"><h2>{uiText("Upload Gambar")}</h2><label className="dmfc-document-field"><span>{uiText("Judul*")}</span><input value={title} onChange={(event) => setTitle(event.target.value)} /></label><label className="dmfc-document-field"><span>{uiText("File gambar")}</span><input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => setFile(event.target.files?.[0] ?? null)} /></label>{uploadError && <p className="dmfc-manager-error" role="alert">{uploadError}</p>}<div className="dmfc-board-modal__actions"><button type="button" className="dm-admin-btn is-secondary" onClick={() => setUploadOpen(false)}>{uiText("Batal")}</button><button type="button" className="dm-admin-btn is-primary" disabled={uploading} onClick={() => void upload()}>{uploading ? uiText("Mengunggah...") : uiText("Upload")}</button></div></div></div>}
       {preview !== null && <PreviewModal id={preview} onClose={() => setPreview(null)} />}
       </>
       )}
