@@ -2374,6 +2374,7 @@ export const flowchartApi = {
     id: number,
     input: {
       title?: string;
+      kind?: FlowchartKind;
       board?: FlowchartBoard;
       sortOrder?: number;
       phase?: FlowchartPhase;

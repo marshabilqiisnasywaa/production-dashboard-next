@@ -2998,3 +2998,201 @@
     0 0 0 3px rgba(5, 150, 105, 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 0.92);
 }
+
+.dmfc-flowchart-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.dmfc-confirm-backdrop {
+  position: fixed;
+  z-index: 1400;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.38);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.dmfc-confirm-modal {
+  width: min(520px, calc(100vw - 40px));
+  box-sizing: border-box;
+  padding: 24px;
+  font-family: Inter, "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  position: relative;
+  border: 1px solid rgba(226, 232, 240, 0.92);
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow:
+    0 24px 48px -20px rgba(15, 23, 42, 0.28),
+    0 8px 20px -12px rgba(15, 23, 42, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+.dmfc-confirm-modal__close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.82);
+  color: #64748b;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 3px 8px -5px rgba(15, 23, 42, 0.14);
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease, transform 120ms ease;
+}
+
+.dmfc-confirm-modal__close:hover {
+  border-color: rgba(5, 150, 105, 0.22);
+  background: #f8faf9;
+  color: #047857;
+  transform: translateY(-1px);
+}
+
+.dmfc-confirm-modal h2 {
+  margin: 0 40px 12px 0;
+  color: var(--dm-admin-text, #111827);
+  font-size: 20px;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.dmfc-confirm-modal p {
+  margin: 0;
+  color: var(--dm-admin-text-muted, #6b7280);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.dmfc-confirm-modal__hint {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 16px !important;
+  padding: 10px 12px;
+  border: 1px solid rgba(5, 150, 105, 0.16);
+  border-radius: 10px;
+  background: rgba(220, 252, 231, 0.72);
+  color: #166534 !important;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.dmfc-confirm-modal__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.dmfc-confirm-modal__right-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.dmfc-confirm-modal__cancel {
+  flex: 0 0 auto;
+}
+
+.dmfc-confirm-modal .dm-admin-btn {
+  height: 38px;
+  min-height: 38px;
+  gap: 7px;
+  border-radius: 999px;
+  transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
+}
+
+.dmfc-confirm-modal .dm-admin-btn.is-primary {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  box-shadow:
+    0 8px 18px -8px rgba(5, 150, 105, 0.46),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.dmfc-confirm-modal .dm-admin-btn.is-primary:hover {
+  background: linear-gradient(135deg, #0aae79 0%, #047857 100%);
+  box-shadow:
+    0 10px 22px -8px rgba(5, 150, 105, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  transform: translateY(-1px);
+}
+
+.dmfc-confirm-modal .dm-admin-btn.is-secondary {
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 3px 8px -5px rgba(15, 23, 42, 0.10);
+  color: #374151;
+}
+
+.dmfc-confirm-modal .dm-admin-btn.is-secondary:hover {
+  border-color: rgba(16, 185, 129, 0.24);
+  background: rgba(248, 250, 249, 0.96);
+  color: #111827;
+  transform: translateY(-1px);
+}
+
+.dmfc-confirm-modal .dm-admin-btn.is-warning {
+  border: 1px solid rgba(234, 88, 12, 0.24);
+  background: linear-gradient(135deg, rgba(255, 247, 237, 0.96), rgba(255, 237, 213, 0.88));
+  color: #c2410c;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 4px 10px -7px rgba(194, 65, 12, 0.28);
+}
+
+.dmfc-confirm-modal .dm-admin-btn.is-warning:hover {
+  border-color: rgba(194, 65, 12, 0.38);
+  background: linear-gradient(135deg, rgba(255, 237, 213, 0.98), rgba(254, 215, 170, 0.92));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 8px 16px -8px rgba(194, 65, 12, 0.34);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 640px) {
+  .dmfc-confirm-modal {
+    padding: 20px;
+  }
+
+  .dmfc-flowchart-card-actions {
+    width: 100%;
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .dmfc-confirm-modal__actions,
+  .dmfc-confirm-modal__right-actions {
+    width: 100%;
+  }
+
+  .dmfc-confirm-modal__actions {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+
+  .dmfc-confirm-modal__right-actions {
+    flex-direction: column;
+  }
+
+  .dmfc-confirm-modal__right-actions .dm-admin-btn,
+  .dmfc-confirm-modal__cancel {
+    width: 100%;
+  }
+}

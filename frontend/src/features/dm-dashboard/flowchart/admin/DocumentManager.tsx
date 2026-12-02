@@ -105,7 +105,13 @@ export default function DocumentManager() {
 
 
   if (editorId !== undefined) {
-    return <DocumentEditor id={editorId} onClose={() => setEditorId(undefined)} />;
+    return <DocumentEditor
+      key={editorId === null ? "new-flowchart-document" : `flowchart-document-${editorId}`}
+      id={editorId}
+      onClose={() => { setEditorId(undefined); void load(); }}
+      onSaved={() => void load()}
+      onCreateNew={() => setEditorId(null)}
+    />;
   }
 
   return (
