@@ -47,7 +47,7 @@ function LineBoards() {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<StatusFilter>("all");
+  const [filter, setFilter] = useState<StatusFilter>("running");
 
   const boards = state.kind === "ready" ? state.boards : [];
   const counts = useMemo(
