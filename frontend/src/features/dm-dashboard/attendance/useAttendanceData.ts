@@ -386,6 +386,32 @@ export function attendanceSessionsFromRecap(
   ]).sessions;
 }
 
+async function fetchDay(date: string): Promise<DayAttendance> {
+  const recap = await publicApi.attendanceRecap(date);
+  return mergeDays([
+    fromLineRecap(recap),
+    ...recap.workshopSessions.map(fromWorkshopSession),
+  ]);
+}
+
+function sortRecords(a: AttendanceRecord, b: AttendanceRecord) {
+  return (
+    b.date.localeCompare(a.date) ||
+    a.session.localeCompare(b.session) ||
+    a.name.localeCompare(b.name)
+  );
+}
+
+export async function fetchAttendance(dates: string[]) {
+  const days: DayAttendance[] = [];
+  for (let index = 0; index < dates.length; index += 6) {
+    days.push(...(await Promise.all(dates.slice(index, index + 6).map(fetchDay))));
+  }
+  const merged = mergeDays(days);
+  merged.records.sort(sortRecords);
+  return merged;
+}
+
 export function useAttendanceData(dates: string[]) {
   const cacheRef = useRef(new Map<string, DayAttendance>());
   const [loaded, setLoaded] = useState(0);
@@ -410,15 +436,7 @@ export function useAttendanceData(dates: string[]) {
     (async () => {
       try {
         const results = await Promise.all(
-          missing.map(async (date) => {
-            const recap = await publicApi.attendanceRecap(date);
-            const day = mergeDays([
-              fromLineRecap(recap),
-              ...recap.workshopSessions.map(fromWorkshopSession),
-            ]);
-
-            return { date, day };
-          })
+          missing.map(async (date) => ({ date, day: await fetchDay(date) }))
         );
 
         if (!alive) return;
@@ -455,11 +473,7 @@ export function useAttendanceData(dates: string[]) {
       if (!cacheRef.current.has(today)) return;
       inFlight = true;
       try {
-        const recap = await publicApi.attendanceRecap(today);
-        const day = mergeDays([
-          fromLineRecap(recap),
-          ...recap.workshopSessions.map(fromWorkshopSession),
-        ]);
+        const day = await fetchDay(today);
         if (!alive) return;
         const previous = cacheRef.current.get(today);
         if (JSON.stringify(previous) === JSON.stringify(day)) return;
@@ -493,12 +507,7 @@ export function useAttendanceData(dates: string[]) {
 
     const merged = mergeDays(days);
 
-    merged.records.sort(
-      (a, b) =>
-        b.date.localeCompare(a.date) ||
-        a.session.localeCompare(b.session) ||
-        a.name.localeCompare(b.name)
-    );
+    merged.records.sort(sortRecords);
 
     return merged;
   }, [dates, loaded]);

@@ -245,7 +245,7 @@ export default function DmBoardIndex() {
 
         {tab === "kpi" && (
           <div id="dmi-panel-kpi" role="tabpanel" aria-labelledby="dmi-tab-kpi" className="dmi-panel">
-            <DmScorecard />
+            <DmScorecard canExport />
           </div>
         )}
 

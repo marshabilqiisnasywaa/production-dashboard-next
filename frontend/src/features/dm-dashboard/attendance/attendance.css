@@ -1754,3 +1754,30 @@
 .att-kpi-delta-retry:hover {
   color: #087443;
 }
+
+.att-detail-tools .att-export-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #cde1d7;
+  border-radius: 7px;
+  background: #fff;
+  color: #046a38;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.att-detail-tools .att-export-trigger:hover,
+.att-detail-tools .att-export-trigger[data-state="open"] {
+  background: #e6f0eb;
+}
+
+@media (max-width: 680px) {
+  .att-detail-tools .att-export-trigger {
+    height: 44px;
+  }
+}

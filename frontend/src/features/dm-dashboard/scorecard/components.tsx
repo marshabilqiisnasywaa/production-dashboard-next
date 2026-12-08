@@ -699,7 +699,7 @@ export function TrendChart({
           </g>
         ))}
         {(custom
-                    ? custom.dates.map((d) => formatTrendDate(d, granularity))
+          ? custom.dates.map((d) => formatTrendDate(d, granularity))
           : (trend?.dates ?? []).map((d) => formatTrendDate(d, granularity))
         ).map((date, index) => {
           const every = Math.max(1, Math.ceil(80 / step));
@@ -774,7 +774,10 @@ export function TrendChart({
           ) : (
             <>
               <div className="font-semibold text-text">
-                {formatTrendDate(trend?.dates[hovered.index] ?? "", granularity)}
+                {formatTrendDate(
+                  trend?.dates[hovered.index] ?? "",
+                  granularity
+                )}
               </div>
               <div className="mt-1.5 space-y-0.5">
                 {(["Total", "Before", "Current", "After"] as const).map(
@@ -938,16 +941,13 @@ export function standupCount(rows: StandupRow[]) {
 }
 
 export function PapercardDetail({
-  canExport,
   rows: visibleRows,
 }: {
-  canExport: boolean;
   rows: PapercardRow[];
 }) {
   const { text: uiText } = useUiText();
   return (
     <>
-      <DetailHeader canExport={canExport} caption="" />
       {visibleRows.some((row) => row.source === "excel") && (
         <p className="mb-3 text-xs text-text-secondary">
           {uiText("Histori Excel")}
@@ -1139,17 +1139,10 @@ function MeetingCell({
   );
 }
 
-export function StandupDetail({
-  canExport,
-  rows,
-}: {
-  canExport: boolean;
-  rows: StandupRow[];
-}) {
+export function StandupDetail({ rows }: { rows: StandupRow[] }) {
   const { text: uiText } = useUiText();
   return (
     <>
-      <DetailHeader canExport={canExport} caption="" />
       {rows.some((row) => row.source === "excel") && (
         <p className="mb-3 text-xs text-text-secondary">
           {uiText(

@@ -1,11 +1,10 @@
 "use client";
 import { useUiText } from "@/locales/useUiText";
-﻿import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BarChart3,
   ClipboardList,
   Clock3,
-  Download,
   Expand,
   Settings2,
   ShieldCheck,
@@ -50,6 +49,8 @@ import {
   useScorecardData,
 } from "./useScorecardData";
 import type { DimKey } from "../admin/sqdip/sqdipModel";
+import ExportMenu from "./ExportMenu";
+import { scopeDetails } from "./scopeDetails";
 import {
   DateRangePicker,
   FilterPortalContext,
@@ -88,9 +89,24 @@ export default function DmScorecard({
     setPortalEl(node);
   }, []);
   const target = Number(month.slice(5)) <= 6 ? 80 : 90;
-  const { lines, detailLines, archivedDmScores, archiveMonth, archiveFile, averagedMonths, loading, error } = useScorecardData(startDate, endDate);
-    const trendRange = trendYearRange(granularity);
-  const trendData = useScorecardData(trendRange.from, trendRange.to, granularity !== "Harian", false, granularity === "Tahunan" ? YEARLY_MAX_DAYS : 365);
+  const {
+    lines,
+    detailLines,
+    archivedDmScores,
+    archiveMonth,
+    archiveFile,
+    averagedMonths,
+    loading,
+    error,
+  } = useScorecardData(startDate, endDate);
+  const trendRange = trendYearRange(granularity);
+  const trendData = useScorecardData(
+    trendRange.from,
+    trendRange.to,
+    granularity !== "Harian",
+    false,
+    granularity === "Tahunan" ? YEARLY_MAX_DAYS : 365
+  );
   const workshopNames = [
     ...new Set(lines.map((line) => line.info.workshopName)),
   ].sort();
@@ -101,11 +117,18 @@ export default function DmScorecard({
   const leaderScores = toLeaderScores(
     workshopLines.filter(
       (line) =>
-        (line.info.lineStatus !== "idle" && line.info.lineStatus !== "stopped") ||
+        (line.info.lineStatus !== "idle" &&
+          line.info.lineStatus !== "stopped") ||
         line.info.hasActivity !== false
     )
   );
-  const dmScores = computeDmScores(leaderScores, target, archivedDmScores.filter((row) => workshop === "Semua" || row.workshopName === workshop));
+  const dmScores = computeDmScores(
+    leaderScores,
+    target,
+    archivedDmScores.filter(
+      (row) => workshop === "Semua" || row.workshopName === workshop
+    )
+  );
   const activeDm =
     selectedDm === "Semua" || dmScores[selectedDm] ? selectedDm : "Semua";
   const selectedDmScore =
@@ -125,15 +148,12 @@ export default function DmScorecard({
   const boardLeaders = leaderScores.filter(
     (row) => activeDm === "Semua" || row.dm === activeDm
   );
-  const workshopDetails = detailLines.filter((line) => workshop === "Semua" || line.info.workshopName === workshop || Boolean(line.archiveKey && workshopLines.some((entry) => entry.key === line.archiveKey)));
-  const dmLines = workshopDetails.filter(
-    (line) => activeDm === "Semua" || (line.archiveKey ? lines.find((entry) => entry.key === line.archiveKey)?.info.dmName === activeDm : dmNameOf(line) === activeDm)
+  const scopeLines = scopeDetails(
+    { lines, detailLines },
+    workshop,
+    activeDm,
+    selectedLeaderScore?.key ?? null
   );
-  const scopeLines = selectedLeaderScore
-    ? workshopDetails.filter(
-        (line) => line.scope !== "dm" && (line.archiveKey ?? line.key) === selectedLeaderScore.key
-      )
-    : dmDetailLines(dmLines, lines);
   // Scope yang sama, tapi dari data setahun (untuk tren Mingguan/Bulanan)
   const trendWorkshopLines = trendData.lines.filter(
     (line) => workshop === "Semua" || line.info.workshopName === workshop
@@ -142,13 +162,17 @@ export default function DmScorecard({
     (line) =>
       workshop === "Semua" ||
       line.info.workshopName === workshop ||
-      Boolean(line.archiveKey && trendWorkshopLines.some((entry) => entry.key === line.archiveKey))
+      Boolean(
+        line.archiveKey &&
+          trendWorkshopLines.some((entry) => entry.key === line.archiveKey)
+      )
   );
   const trendDmLines = trendWorkshopDetails.filter(
     (line) =>
       activeDm === "Semua" ||
       (line.archiveKey
-        ? trendData.lines.find((entry) => entry.key === line.archiveKey)?.info.dmName === activeDm
+        ? trendData.lines.find((entry) => entry.key === line.archiveKey)?.info
+            .dmName === activeDm
         : dmNameOf(line) === activeDm)
   );
   const trendScopeLines =
@@ -156,7 +180,9 @@ export default function DmScorecard({
       ? scopeLines // trendData dinonaktifkan saat Harian
       : selectedLeaderScore
       ? trendWorkshopDetails.filter(
-          (line) => line.scope !== "dm" && (line.archiveKey ?? line.key) === selectedLeaderScore.key
+          (line) =>
+            line.scope !== "dm" &&
+            (line.archiveKey ?? line.key) === selectedLeaderScore.key
         )
       : dmDetailLines(trendDmLines, trendData.lines);
   const trendSeries = buildTrendSeries(trendScopeLines, granularity);
@@ -188,14 +214,18 @@ export default function DmScorecard({
 
   const filters = (
     <>
-      <label className="grid gap-1 text-xs font-semibold text-text-secondary">{uiText("Periode")}<DateRangePicker
+      <label className="grid gap-1 text-xs font-semibold text-text-secondary">
+        {uiText("Periode")}
+        <DateRangePicker
           value={range}
           onChange={setRange}
           maxDate={jakartaToday()}
         />
       </label>
       {!isLeader && (
-        <label className="grid gap-1 text-xs font-semibold text-text-secondary">{uiText("Workshop")}<FilterSelect
+        <label className="grid gap-1 text-xs font-semibold text-text-secondary">
+          {uiText("Workshop")}
+          <FilterSelect
             value={workshop}
             onChange={setWorkshop}
             options={["Semua", ...workshopNames]}
@@ -234,11 +264,15 @@ export default function DmScorecard({
       <div ref={setRoot} className="scorecard-tv">
         <div className="scorecard-top scorecard-top-leader mb-5">
           <div className="scorecard-heading">
-            <div className="whitespace-nowrap text-2xl font-bold tracking-tight text-text">{uiText("KPI Scorecard")}</div>
+            <div className="whitespace-nowrap text-2xl font-bold tracking-tight text-text">
+              {uiText("KPI Scorecard")}
+            </div>
             <div
               className="mt-1 whitespace-normal text-sm text-text-secondary"
               title={uiText("Nilai Daily Management per DM dan leader")}
-            >{uiText("Nilai Daily Management per DM dan leader")}</div>
+            >
+              {uiText("Nilai Daily Management per DM dan leader")}
+            </div>
           </div>
           <div className="scorecard-controls scorecard-controls-leader">
             <div className="scorecard-controls-desktop hidden flex-wrap items-end justify-end gap-4 md:flex">
@@ -246,10 +280,6 @@ export default function DmScorecard({
                 {filters}
               </div>
               <div className="scorecard-actions flex items-center gap-2">
-                {canExport && (
-                  <Button variant="outline">
-                    <Download size={16} />{uiText(" Export")}</Button>
-                )}
                 <Button
                   variant="outline"
                   className="scorecard-fullscreen-button h-10 text-sm"
@@ -266,11 +296,9 @@ export default function DmScorecard({
             </div>
             <div className="scorecard-controls-mobile flex items-center justify-between md:hidden">
               <Button variant="outline" onClick={() => setFilterOpen(true)}>
-                <Settings2 size={16} />{uiText(" Filter")}</Button>
-              {canExport && (
-                <Button variant="ghost">
-                  <Download size={16} />{uiText(" Export")}</Button>
-              )}
+                <Settings2 size={16} />
+                {uiText(" Filter")}
+              </Button>
             </div>
           </div>
         </div>
@@ -289,13 +317,33 @@ export default function DmScorecard({
               </div>
               <div className="grid gap-4">
                 {filters}
-                <Button onClick={() => setFilterOpen(false)}>{uiText("Terapkan filter")}</Button>
+                <Button onClick={() => setFilterOpen(false)}>
+                  {uiText("Terapkan filter")}
+                </Button>
               </div>
             </Card>
           </div>
         )}
 
-        {archiveMonth && <p className="mb-4 text-sm text-text-secondary" role="status">{uiText(averagedMonths.length ? "Rata-rata bulanan" : "Arsip final bulanan")}: {averagedMonths.length ? averagedMonths.map((month) => month.slice(0, 7)).join(", ") : archiveMonth.slice(0, 7)} · {archiveFile}. {uiText(averagedMonths.length ? "Nilai memakai rata-rata bulan yang memiliki data; bulan kosong tidak dihitung sebagai nol. Peringkat dihitung ulang dari hasil rata-rata. Arsip Excel memakai nilai final satu bulan penuh; detail dan data sistem mengikuti rentang tanggal pilihan." : "Nilai dan peringkat memakai rekap final Excel satu bulan penuh. Tabel dan tren menampilkan detail pada rentang tanggal pilihan.")}</p>}
+        {archiveMonth && (
+          <p className="mb-4 text-sm text-text-secondary" role="status">
+            {uiText(
+              averagedMonths.length
+                ? "Rata-rata bulanan"
+                : "Arsip final bulanan"
+            )}
+            :{" "}
+            {averagedMonths.length
+              ? averagedMonths.map((month) => month.slice(0, 7)).join(", ")
+              : archiveMonth.slice(0, 7)}{" "}
+            · {archiveFile}.{" "}
+            {uiText(
+              averagedMonths.length
+                ? "Nilai memakai rata-rata bulan yang memiliki data; bulan kosong tidak dihitung sebagai nol. Peringkat dihitung ulang dari hasil rata-rata. Arsip Excel memakai nilai final satu bulan penuh; detail dan data sistem mengikuti rentang tanggal pilihan."
+                : "Nilai dan peringkat memakai rekap final Excel satu bulan penuh. Tabel dan tren menampilkan detail pada rentang tanggal pilihan."
+            )}
+          </p>
+        )}
         {error && (
           <div
             role="status"
@@ -307,8 +355,12 @@ export default function DmScorecard({
         {lines.length === 0 ? (
           <Card className="scorecard-empty flex min-h-empty flex-col items-center justify-center p-8 text-center">
             <BarChart3 size={34} className="text-border-strong" />
-            <div className="mt-4 font-bold">{uiText("Belum ada leader yang ditugaskan")}</div>
-            <div className="mt-1 text-sm text-text-secondary">{uiText("Tetapkan leader pada line di dashboard admin.")}</div>
+            <div className="mt-4 font-bold">
+              {uiText("Belum ada leader yang ditugaskan")}
+            </div>
+            <div className="mt-1 text-sm text-text-secondary">
+              {uiText("Tetapkan leader pada line di dashboard admin.")}
+            </div>
           </Card>
         ) : (
           <>
@@ -359,32 +411,34 @@ export default function DmScorecard({
               />
               <Card className="scorecard-trend p-5">
                 <div className="scorecard-trend-head flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-  <div>
-    <div className="font-bold">{uiText("Tren nilai harian")}</div>
-  </div>
-  <div className="flex items-center gap-2">
-    <FilterSelect
-      value={granularity}
-      onChange={(v) => setGranularity(v as TrendGranularity)}
-      options={["Harian", "Mingguan", "Bulanan", "Tahunan"]}
-      ariaLabel="Periode tren"
-      className="scorecard-trend-select"
-    />
-    <Segmented<ScoreTrend>
-      items={["Total", "Before", "Current", "After"]}
-      labels={{
-        Before: "Papercard",
-        Current: "Standup Meeting",
-        After: "SQDIP",
-      }}
-      value={trend}
-      onChange={(next) => {
-        setTrend(next);
-        if (next === "After") setSqdipDim("Safety");
-      }}
-    />
-  </div>
-</div>
+                  <div>
+                    <div className="font-bold">
+                      {uiText("Tren nilai harian")}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <FilterSelect
+                      value={granularity}
+                      onChange={(v) => setGranularity(v as TrendGranularity)}
+                      options={["Harian", "Mingguan", "Bulanan", "Tahunan"]}
+                      ariaLabel="Periode tren"
+                      className="scorecard-trend-select"
+                    />
+                    <Segmented<ScoreTrend>
+                      items={["Total", "Before", "Current", "After"]}
+                      labels={{
+                        Before: "Papercard",
+                        Current: "Standup Meeting",
+                        After: "SQDIP",
+                      }}
+                      value={trend}
+                      onChange={(next) => {
+                        setTrend(next);
+                        if (next === "After") setSqdipDim("Safety");
+                      }}
+                    />
+                  </div>
+                </div>
                 {scoreConfig && trend === "After" && (
                   <SqdipDimTiles
                     tiles={sqdipTiles}
@@ -396,18 +450,32 @@ export default function DmScorecard({
                   <div className="scorecard-trend-chart mt-4">
                     {trend === "After" ? (
                       sqdipTrend && sqdipTrend.series.length > 1 ? (
-                        <TrendChart metric={trend} custom={sqdipTrend} granularity={granularity} />
+                        <TrendChart
+                          metric={trend}
+                          custom={sqdipTrend}
+                          granularity={granularity}
+                        />
                       ) : (
-                        <div className="flex min-h-empty items-center justify-center text-sm text-text-secondary">{uiText("Belum cukup data SQDIP pada periode ini")}</div>
+                        <div className="flex min-h-empty items-center justify-center text-sm text-text-secondary">
+                          {uiText("Belum cukup data SQDIP pada periode ini")}
+                        </div>
                       )
                     ) : trendSeries.dates.length > 1 ? (
-                      <TrendChart metric={trend} trend={trendSeries} granularity={granularity} />
+                      <TrendChart
+                        metric={trend}
+                        trend={trendSeries}
+                        granularity={granularity}
+                      />
                     ) : (
-                      <div className="flex min-h-empty items-center justify-center text-sm text-text-secondary">{uiText("Belum cukup data pada periode ini")}</div>
+                      <div className="flex min-h-empty items-center justify-center text-sm text-text-secondary">
+                        {uiText("Belum cukup data pada periode ini")}
+                      </div>
                     )}
                   </div>
                 ) : (
-                  <div className="flex min-h-empty items-center justify-center text-sm text-text-secondary">{uiText("Belum ada data")}</div>
+                  <div className="flex min-h-empty items-center justify-center text-sm text-text-secondary">
+                    {uiText("Belum ada data")}
+                  </div>
                 )}
               </Card>
             </div>
@@ -431,32 +499,46 @@ export default function DmScorecard({
                       </button>
                     ))}
                   </div>
-                  {statusCount && (
-                    <div
-                      className="scorecard-status-count"
-                      aria-label={uiText("Jumlah status")}
-                    >
-                      <span className="scorecard-status-count-item is-ok">
-                        <span className="scorecard-status-count-dot" />{uiText("OK ")}<strong>{statusCount.ok}</strong>
-                      </span>
-                      <span className="scorecard-status-count-item is-ng">
-                        <span className="scorecard-status-count-dot" />{uiText("NG ")}<strong>{statusCount.ng}</strong>
-                      </span>
-                    </div>
-                  )}
+                  <div className="scorecard-tabs-actions">
+                    {statusCount && (
+                      <div
+                        className="scorecard-status-count"
+                        aria-label={uiText("Jumlah status")}
+                      >
+                        <span className="scorecard-status-count-item is-ok">
+                          <span className="scorecard-status-count-dot" />
+                          {uiText("OK ")}
+                          <strong>{statusCount.ok}</strong>
+                        </span>
+                        <span className="scorecard-status-count-item is-ng">
+                          <span className="scorecard-status-count-dot" />
+                          {uiText("NG ")}
+                          <strong>{statusCount.ng}</strong>
+                        </span>
+                      </div>
+                    )}
+                    {canExport && (
+                      <ExportMenu
+                        tab={tab}
+                        range={range}
+                        data={{ lines, detailLines }}
+                        workshop={workshop}
+                        dm={activeDm}
+                        leader={selectedLeaderScore}
+                        query={query}
+                      />
+                    )}
+                  </div>
                 </div>
                 <div className="scorecard-tabs-body">
                   {tab === "Papercard" && (
                     <div className="scorecard-tab-panel">
-                      <PapercardDetail
-                        canExport={canExport}
-                        rows={papercardRows}
-                      />
+                      <PapercardDetail rows={papercardRows} />
                     </div>
                   )}
                   {tab === "Standup Meeting" && (
                     <div className="scorecard-tab-panel scorecard-tab-panel--scroll">
-                      <StandupDetail canExport={canExport} rows={standupRows} />
+                      <StandupDetail rows={standupRows} />
                     </div>
                   )}
                   {tab === "SQDIP" && (

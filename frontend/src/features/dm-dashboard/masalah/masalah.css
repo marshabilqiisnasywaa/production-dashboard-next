@@ -343,13 +343,20 @@
   overflow: hidden;
 }
 
+.msl-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 12px 16px 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+
 .msl-detail-tabs {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
-  padding: 12px 16px 0;
-  border-bottom: 1px solid #e5e7eb;
 }
 
 .msl-tab {
@@ -405,6 +412,85 @@
 
 .msl-filter-chip:hover {
   background: #d9eae1;
+}
+
+.msl .msl-export-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  margin: 0 0 2px auto;
+  padding: 0 12px;
+  border: 1px solid #cde1d7;
+  border-radius: 7px;
+  background: #fff;
+  color: #046a38;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.msl .msl-export-trigger:hover,
+.msl .msl-export-trigger[data-state="open"] {
+  background: #e6f0eb;
+}
+
+.msl .msl-export-trigger:focus-visible {
+  outline: 2px solid #046a38;
+  outline-offset: 2px;
+}
+
+.msl-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 15px;
+}
+
+.msl-toolbar input,
+.msl-toolbar select {
+  height: 38px;
+  border: 1px solid #dfe4e8;
+  border-radius: 7px;
+  background: #fff;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.msl-toolbar input {
+  flex: 1 1 240px;
+  min-width: 0;
+  padding: 0 12px;
+  color: #172b24;
+}
+
+.msl-toolbar input::placeholder {
+  color: #6b7280;
+}
+
+.msl-toolbar select {
+  max-width: 200px;
+  padding: 0 28px 0 10px;
+  color: #334155;
+  cursor: pointer;
+}
+
+.msl .msl-toolbar-reset {
+  height: 38px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: #087443;
+  font-weight: 600;
+}
+
+.msl-toolbar input:focus-visible,
+.msl-toolbar select:focus-visible,
+.msl .msl-toolbar-reset:focus-visible {
+  outline: 2px solid #087443;
+  outline-offset: 2px;
 }
 
 .msl-table-wrap {
@@ -719,6 +805,32 @@
 @media (max-width: 680px) {
   .msl-panel {
     padding: 16px;
+  }
+
+  .msl .msl-export-trigger {
+    order: -1;
+    height: 44px;
+  }
+
+  .msl-detail-tabs {
+    flex: 1 1 100%;
+  }
+
+  .msl-toolbar input,
+  .msl-toolbar select,
+  .msl .msl-toolbar-reset {
+    height: 44px;
+  }
+
+  .msl-toolbar input {
+    flex-basis: 100%;
+  }
+
+  .msl-toolbar select {
+    flex: 1 1 calc(50% - 8px);
+    min-width: 0;
+    max-width: none;
+    padding: 0 2px 0 8px;
   }
 
   .msl-kpis {

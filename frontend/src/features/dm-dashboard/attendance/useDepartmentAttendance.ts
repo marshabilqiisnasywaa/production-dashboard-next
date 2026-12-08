@@ -222,6 +222,31 @@ function rosterCounts(roster: SessionRoster): Omit<
   };
 }
 
+export async function loadDepartments(
+  sessions: SessionStat[],
+  records: AttendanceRecord[]
+) {
+  const departments = new Map<string, DepartmentKey>();
+  for (let index = 0; index < sessions.length; index += 6) {
+    await Promise.all(
+      sessions.slice(index, index + 6).map(async (session) => {
+        const sessionId = sessionIdFromKey(session.key);
+        if (sessionId === null) {
+          throw new Error(`ID ${session.session} tidak tersedia.`);
+        }
+        const roster = await loadRoster(session, sessionId);
+        const prefix = `${session.level === "DM Line" ? "line" : "ws"}-${sessionId}-`;
+        for (const record of records) {
+          if (record.date === session.date && record.id.startsWith(prefix)) {
+            departments.set(record.id, departmentForRecord(record, roster));
+          }
+        }
+      })
+    );
+  }
+  return departments;
+}
+
 export function useDepartmentAttendance({
   sessions,
   records,

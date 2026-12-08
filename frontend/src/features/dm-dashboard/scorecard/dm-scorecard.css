@@ -3813,3 +3813,42 @@ button {
   width: 0.875rem;
   height: 0.875rem;
 }
+.scorecard-tabs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.875rem;
+  margin-left: auto;
+  padding-bottom: 0.375rem;
+}
+
+.scorecard-export-trigger,
+.scorecard-tv .scorecard-tabs-head button.scorecard-export-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  height: 2rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-primary-border);
+  border-radius: 0.5rem;
+  background: #ffffff;
+  color: var(--color-primary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.scorecard-export-trigger:hover,
+.scorecard-export-trigger[data-state="open"] {
+  background: var(--color-primary-soft);
+}
+
+@media (max-width: 767px) {
+  .scorecard-export-trigger,
+  .scorecard-tv .scorecard-tabs-head button.scorecard-export-trigger {
+    height: 2.75rem;
+  }
+}

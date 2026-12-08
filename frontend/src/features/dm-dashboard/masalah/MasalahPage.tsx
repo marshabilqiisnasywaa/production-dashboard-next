@@ -5,18 +5,14 @@ import { ChartLoader, TableSkeleton } from "@/components/ui/LoadingState";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { departmentLabel } from "../departments";
-import { getStatus } from "../leader/problems/utils";
 import { CategoryCodeBadges } from "../leader/problems/components/CategoryCodeBadges";
 import { formatIncidentTimeSubtext } from "../leader/problems/categoryText";
 import { AlertTriangle, ChevronDown, ClipboardList, TrendingUp, Users, X } from "lucide-react";
 import { DateRangePicker, type DateRangeValue } from "../scorecard/ScorecardFilters";
 import { defaultRange, jakartaToday } from "../scorecard/useScorecardData";
 import {
-  meetingCategoryPath,
-  meetingLabelsAtLevel,
   meetingRank,
   meetingSubCodeBreakdown,
-  papercardCategory,
   papercardRank,
   PAPERCARD_EN,
   useMasalahData,
@@ -24,6 +20,18 @@ import {
   type RankRow,
   type SubCodeRow,
 } from "./useMasalahData";
+import MasalahExportMenu from "./MasalahExportMenu";
+import MasalahToolbar from "./MasalahToolbar";
+import {
+  matchesMeetingTable,
+  matchesPaperTable,
+  NO_MEETING_TABLE,
+  NO_PAPER_TABLE,
+  toMeetingRows,
+  toPaperRows,
+  type MeetingFilter,
+  type ProblemStatus,
+} from "./detailRows";
 import "./masalah.css";
 
 /** Teks halaman ini: [Indonesia, English]. English dipakai saat bahasa aplikasi en-GB. */
@@ -170,8 +178,6 @@ function RankCard({
 
 type DetailTab = "papercard" | "meeting";
 
-type ProblemStatus = "unsolved" | "escalated" | "solved";
-
 const STATUS_VIEW: Record<ProblemStatus, { tone: string; label: Pair }> = {
   unsolved: { tone: "", label: ["Belum selesai", "Unsolved"] },
   escalated: { tone: "is-danger", label: ["Eskalasi SPV", "SPV escalation"] },
@@ -179,11 +185,6 @@ const STATUS_VIEW: Record<ProblemStatus, { tone: string; label: Pair }> = {
 };
 
 const PAGE_SIZE = 10;
-
-const newestFirst = <T extends { date: string; lineCode: string | null }>(rows: T[]) =>
-  [...rows].sort(
-    (a, b) => b.date.localeCompare(a.date) || (a.lineCode ?? "").localeCompare(b.lineCode ?? "")
-  );
 
 function LineCell({ lineCode, english }: { lineCode: string | null; english: boolean }) {
   const [open, setOpen] = useState(false);
@@ -276,11 +277,10 @@ function LineCell({ lineCode, english }: { lineCode: string | null; english: boo
   );
 }
 
-type MeetingFilter = { code1: string; subKey: string | null } | null;
-
 function DetailPanel({
   panelRef,
   tab,
+  range,
   onTabChange,
   paperState,
   meetingState,
@@ -293,6 +293,7 @@ function DetailPanel({
 }: {
   panelRef: React.RefObject<HTMLElement | null>;
   tab: DetailTab;
+  range: DateRangeValue;
   onTabChange: (tab: DetailTab) => void;
   paperState: MasalahState;
   meetingState: MasalahState;
@@ -304,47 +305,45 @@ function DetailPanel({
   onRetry: () => void;
 }) {
   const tr = ([id, en]: Pair) => (english ? en : id);
+  const { text: uiText } = useUiText();
   const [page, setPage] = useState(0);
   const [now] = useState(() => new Date());
+  const [paperTable, setPaperTable] = useState(NO_PAPER_TABLE);
+  const [meetingTable, setMeetingTable] = useState(NO_MEETING_TABLE);
 
   useEffect(() => {
     setPage(0);
-  }, [tab, paperFilter, meetingFilter]);
+  }, [tab, paperFilter, meetingFilter, paperTable, meetingTable]);
 
-  const paperRows = useMemo(() => {
-    if (paperState.kind !== "ready") return [];
-    const rows = newestFirst(
-      paperState.papercard.map((item) => {
-        const mapped = papercardCategory(item.category);
-        return {
-          ...item,
-          mappedCategory: mapped,
-          displayCategory: mapped ? paperLabel(mapped) : item.category,
-        };
-      })
-    );
-    return paperFilter ? rows.filter((row) => row.mappedCategory === paperFilter) : rows;
-  }, [paperState, paperFilter, paperLabel]);
+  const paperBase = useMemo(
+    () =>
+      paperState.kind === "ready"
+        ? toPaperRows(paperState.papercard, paperFilter, paperLabel)
+        : [],
+    [paperState, paperFilter, paperLabel]
+  );
 
-  const meetingRows = useMemo(() => {
-    if (meetingState.kind !== "ready") return [];
-    const catalog = meetingState.abnormalCategories;
-    const rows = newestFirst(
-      meetingState.meeting.map((item) => ({
-        ...item,
-        categoryPath: meetingCategoryPath(item, catalog),
-        status: getStatus(item.status === "resolved", item.dueDate ?? "", now) as ProblemStatus,
-      }))
-    );
-    if (!meetingFilter) return rows;
-    return rows.filter((row) => {
-      if (!meetingLabelsAtLevel(row, 1, catalog).includes(meetingFilter.code1)) return false;
-      if (!meetingFilter.subKey) return true;
-      const subParts = row.categoryPath.isPath ? row.categoryPath.parts.slice(1) : [];
-      const rowSubKey = (subParts.length > 0 ? subParts : ["Lainnya / tanpa sub-kode"]).join(" › ");
-      return rowSubKey === meetingFilter.subKey;
-    });
-  }, [meetingState, meetingFilter, now]);
+  const meetingBase = useMemo(
+    () =>
+      meetingState.kind === "ready"
+        ? toMeetingRows(
+            meetingState.meeting,
+            meetingState.abnormalCategories,
+            meetingFilter,
+            now
+          )
+        : [],
+    [meetingState, meetingFilter, now]
+  );
+
+  const paperRows = useMemo(
+    () => paperBase.filter((row) => matchesPaperTable(row, paperTable)),
+    [paperBase, paperTable]
+  );
+  const meetingRows = useMemo(
+    () => meetingBase.filter((row) => matchesMeetingTable(row, meetingTable)),
+    [meetingBase, meetingTable]
+  );
 
   const state = tab === "papercard" ? paperState : meetingState;
   const activeFilterLabel =
@@ -358,6 +357,8 @@ function DetailPanel({
           : meetingFilter.code1
         : null;
   const total = tab === "papercard" ? paperRows.length : meetingRows.length;
+  const baseTotal =
+    tab === "papercard" ? paperBase.length : meetingBase.length;
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const current = Math.min(page, pageCount - 1);
   const start = current * PAGE_SIZE;
@@ -370,20 +371,31 @@ function DetailPanel({
 
   return (
     <section ref={panelRef} className="msl-panel msl-detail">
-      <div className="msl-detail-tabs" role="tablist">
-        {tabs.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.key}
-            className={`msl-tab${tab === item.key ? " is-active" : ""}`}
-            onClick={() => onTabChange(item.key)}
-          >
-            {tr(item.label)}
-            {item.count !== null && <small>{item.count}</small>}
-          </button>
-        ))}
+      <div className="msl-detail-head">
+        <div className="msl-detail-tabs" role="tablist">
+          {tabs.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.key}
+              className={`msl-tab${tab === item.key ? " is-active" : ""}`}
+              onClick={() => onTabChange(item.key)}
+            >
+              {tr(item.label)}
+              {item.count !== null && <small>{item.count}</small>}
+            </button>
+          ))}
+        </div>
+        <MasalahExportMenu
+          tab={tab}
+          range={range}
+          paperFilter={paperFilter}
+          meetingFilter={meetingFilter}
+          paperLabel={paperLabel}
+          paperTable={paperTable}
+          meetingTable={meetingTable}
+        />
       </div>
 
       <div className="msl-detail-body">
@@ -409,6 +421,18 @@ function DetailPanel({
           )}
         </div>
 
+        {state.kind === "ready" && (
+          <MasalahToolbar
+            tab={tab}
+            paperRows={paperBase}
+            paperValue={paperTable}
+            onPaperChange={setPaperTable}
+            meetingRows={meetingBase}
+            meetingValue={meetingTable}
+            onMeetingChange={setMeetingTable}
+          />
+        )}
+
         {state.kind === "loading" ? (
           <TableSkeleton
             rows={5}
@@ -424,7 +448,11 @@ function DetailPanel({
           </div>
         ) : total === 0 ? (
           <div className="msl-empty">
-            {english ? "No problems in this period." : "Belum ada masalah pada periode ini."}
+            {baseTotal > 0
+              ? uiText("Tidak ada data yang cocok dengan filter.")
+              : english
+                ? "No problems in this period."
+                : "Belum ada masalah pada periode ini."}
           </div>
         ) : (
           <>
@@ -772,6 +800,7 @@ export default function MasalahPage() {
           <DetailPanel
             panelRef={detailRef}
             tab={detailTab}
+            range={detailTab === "papercard" ? paperRange : meetingRange}
             onTabChange={setDetailTab}
             paperState={paperState}
             meetingState={meetingState}

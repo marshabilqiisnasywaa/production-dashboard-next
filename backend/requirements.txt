@@ -9,7 +9,7 @@ bcrypt==4.2.1
 holidays==0.107
 
 httpx==0.28.1
-
+fastapi-radar==0.3.4
 # Faceid
 insightface==2.1
 numpy==2.5.4

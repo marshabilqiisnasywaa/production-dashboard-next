@@ -19,6 +19,8 @@ import {
   type SessionStat,
 } from "./useAttendanceData";
 import DepartmentRecap from "./DepartmentRecap";
+import AttendanceExportMenu from "./AttendanceExportMenu";
+import { matchesDetail } from "./detailFilter";
 import {
   useDepartmentAttendance,
   type DepartmentKey,
@@ -589,35 +591,12 @@ export default function AttendanceDashboardPage() {
   );
 
   const filteredRows = useMemo(() => {
-    const q = search.trim().toLowerCase();
-
-    return records.filter((r) => {
-      const matchesDate = selectedDate === null || r.date === selectedDate;
-      const matchesLevel = level === "Semua" || r.level === level;
-
-      const matchesSession = session === "Semua sesi" || r.session === session;
-
-      const matchesStatus = status === "Semua status" || r.status === status;
-      const rowDepartment =
-        departmentRecap.departmentByRecordId.get(r.id) ?? "Lainnya";
-      const matchesDepartment =
-        department === null || rowDepartment === department;
-
-      const matchesSearch =
-        !q ||
-        [r.name, r.role, r.level, r.session, r.date, rowDepartment].some((v) =>
-          v.toLowerCase().includes(q)
-        );
-
-      return (
-        matchesDate &&
-        matchesLevel &&
-        matchesSession &&
-        matchesStatus &&
-        matchesDepartment &&
-        matchesSearch
-      );
-    });
+    const filters = { level, session, status, search, department };
+    return records.filter(
+      (r) =>
+        (selectedDate === null || r.date === selectedDate) &&
+        matchesDetail(r, filters, departmentRecap.departmentByRecordId)
+    );
   }, [
     records,
     selectedDate,
@@ -998,6 +977,16 @@ export default function AttendanceDashboardPage() {
                       placeholder={uiText("Cari nama atau peran...")}
                     />
                   </label>
+
+                  <AttendanceExportMenu
+                    range={range}
+                    selectedDate={selectedDate}
+                    filters={{ level, session, status, search, department }}
+                    ready={!loading && !error}
+                    records={allRecords}
+                    sessions={allSessions}
+                    departments={departmentRecap.departmentByRecordId}
+                  />
                 </div>
               </div>
 
