@@ -1,5 +1,6 @@
 import argparse
 import asyncio
+import json
 import os
 import sys
 import time
@@ -77,9 +78,44 @@ def acquire_lock() -> bool:
 
 TALL_VIEWPORT = {"width": 1920, "height": 2400}
 ANY_WIDGET_PATH = "getShareChartDisplayData/"
+FALLBACK_AFTER = 10
+BODY_HOOK = """
+(() => {
+  const path = "%s";
+  const keep = (url, body) => {
+    if (String(url).includes(path) && typeof body === "string" && body) window.__biBody = body;
+  };
+  const open = XMLHttpRequest.prototype.open;
+  const send = XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+    this.__biUrl = url;
+    return open.call(this, method, url, ...rest);
+  };
+  XMLHttpRequest.prototype.send = function (body) {
+    keep(this.__biUrl, body);
+    return send.call(this, body);
+  };
+  const originalFetch = window.fetch;
+  window.fetch = function (input, init) {
+    keep(input && input.url ? input.url : input, init && init.body);
+    return originalFetch.apply(this, arguments);
+  };
+})();
+""" % WIDGET_PATH
 
 
-def capture_session(headless: bool, wait: int):
+def read_page_body(page) -> str | None:
+    for frame in page.frames:
+        try:
+            body = frame.evaluate("window.__biBody || null")
+        except Exception:
+            continue
+        if body:
+            return body
+    return None
+
+
+def capture_session(headless: bool, wait: int, fallback_body: dict | None = None):
     from playwright.sync_api import Error as PlaywrightError
     from playwright.sync_api import sync_playwright
 
@@ -89,6 +125,7 @@ def capture_session(headless: bool, wait: int):
         sizing = {"viewport": TALL_VIEWPORT} if headless else {"no_viewport": True}
         ctx = pw.chromium.launch_persistent_context(str(PROFILE_DIR), channel="msedge", headless=headless, **sizing)
         try:
+            ctx.add_init_script(BODY_HOOK)
             page = ctx.pages[0] if ctx.pages else ctx.new_page()
 
             def on_request(req):
@@ -98,8 +135,10 @@ def capture_session(headless: bool, wait: int):
                     return
                 if req.post_data:
                     captured["request"] = req
-                else:
-                    log(f"Request data tanpa body dilewati (content-length={req.headers.get('content-length', '-')}).")
+                elif "bare" not in captured:
+                    captured["bare"] = req
+                    captured["bare_at"] = time.time()
+                    log("Isi request data tidak bisa dibaca dari jaringan, mencoba cara lain.")
 
             page.on("request", on_request)
             try:
@@ -108,16 +147,29 @@ def capture_session(headless: bool, wait: int):
                 log(f"Peringatan saat membuka dashboard: {exc.__class__.__name__}")
             deadline = time.time() + wait
             enlarged = headless
-            while "request" not in captured and time.time() < deadline:
+            req = body = None
+            while time.time() < deadline:
                 page.wait_for_timeout(1000)
+                if "request" in captured:
+                    req, body = captured["request"], captured["request"].post_data
+                    break
+                if "bare" in captured:
+                    req = captured["bare"]
+                    body = read_page_body(page)
+                    if body:
+                        log("Isi request diambil dari halaman.")
+                        break
+                    if fallback_body and time.time() - captured["bare_at"] >= FALLBACK_AFTER:
+                        body = json.dumps(fallback_body)
+                        log("Isi request memakai sesi sebelumnya.")
+                        break
                 if not enlarged and "dashboard_at" in captured and time.time() - captured["dashboard_at"] > 5:
                     page.set_viewport_size(TALL_VIEWPORT)
                     enlarged = True
-            req = captured.get("request")
-            if req is None:
+            if req is None or not body:
                 return None
             cookies = {item["name"]: item["value"] for item in ctx.cookies([COOKIE_URL])}
-            return session_from_request(req.url, req.all_headers(), req.post_data, cookies)
+            return session_from_request(req.url, req.all_headers(), body, cookies)
         finally:
             ctx.close()
 
@@ -125,7 +177,7 @@ def capture_session(headless: bool, wait: int):
 def refresh_session(args):
     previous = load_session(SESSION_FILE)
     try:
-        session = capture_session(headless=True, wait=args.refresh_wait)
+        session = capture_session(headless=True, wait=args.refresh_wait, fallback_body=(previous or {}).get("body"))
     except Exception as exc:
         log(f"Pembaruan sesi lewat browser gagal: {exc.__class__.__name__}")
         return None
@@ -172,7 +224,7 @@ def run(args) -> int:
     if args.login:
         log("Mode login: selesaikan login TeamTalk di jendela browser yang terbuka.")
         session_before = session
-        session = capture_session(headless=False, wait=args.wait)
+        session = capture_session(headless=False, wait=args.wait, fallback_body=(session_before or {}).get("body"))
         if session is None:
             log("Login tidak menghasilkan request data Table Detail sampai batas waktu.")
             return 4
