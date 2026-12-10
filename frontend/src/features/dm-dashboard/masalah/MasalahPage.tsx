@@ -7,8 +7,18 @@ import { createPortal } from "react-dom";
 import { departmentLabel } from "../departments";
 import { CategoryCodeBadges } from "../leader/problems/components/CategoryCodeBadges";
 import { formatIncidentTimeSubtext } from "../leader/problems/categoryText";
-import { AlertTriangle, ChevronDown, ClipboardList, TrendingUp, Users, X } from "lucide-react";
-import { DateRangePicker, type DateRangeValue } from "../scorecard/ScorecardFilters";
+import {
+  AlertTriangle,
+  ChevronDown,
+  ClipboardList,
+  TrendingUp,
+  Users,
+  X,
+} from "lucide-react";
+import {
+  DateRangePicker,
+  type DateRangeValue,
+} from "../scorecard/ScorecardFilters";
 import { defaultRange, jakartaToday } from "../scorecard/useScorecardData";
 import {
   meetingRank,
@@ -22,6 +32,9 @@ import {
 } from "./useMasalahData";
 import MasalahExportMenu from "./MasalahExportMenu";
 import MasalahToolbar from "./MasalahToolbar";
+import MasalahBiToolbar from "./MasalahBiToolbar";
+import { useBiFaults, type BiState } from "./useBiFaults";
+import { matchesBiTable, NO_BI_TABLE, type BiRowStatus } from "./biRows";
 import {
   matchesMeetingTable,
   matchesPaperTable,
@@ -120,12 +133,18 @@ function RankCard({
           <p>{tr(subtitle)}</p>
         </div>
         <div className="msl-card-filter">
-          <DateRangePicker value={range} onChange={onRangeChange} maxDate={jakartaToday()} />
+          <DateRangePicker
+            value={range}
+            onChange={onRangeChange}
+            maxDate={jakartaToday()}
+          />
         </div>
       </div>
 
       {loading ? (
-        <ChartLoader label={english ? "Loading problem data…" : "Memuat data masalah…"} />
+        <ChartLoader
+          label={english ? "Loading problem data…" : "Memuat data masalah…"}
+        />
       ) : error ? (
         <div className="msl-message" role="alert">
           <p>{error}</p>
@@ -135,7 +154,9 @@ function RankCard({
         </div>
       ) : total === 0 ? (
         <div className="msl-empty">
-          {english ? "No problems in this period." : "Belum ada masalah pada periode ini."}
+          {english
+            ? "No problems in this period."
+            : "Belum ada masalah pada periode ini."}
         </div>
       ) : (
         <div className="msl-list">
@@ -146,7 +167,9 @@ function RankCard({
               <div key={row.name} className="msl-row-group">
                 <button
                   type="button"
-                  className={`msl-row${isTop ? " is-top" : ""}${isSelected ? " is-selected" : ""}`}
+                  className={`msl-row${isTop ? " is-top" : ""}${
+                    isSelected ? " is-selected" : ""
+                  }`}
                   aria-pressed={isSelected}
                   disabled={row.count === 0}
                   title={english ? "Show details" : "Lihat rincian"}
@@ -154,8 +177,14 @@ function RankCard({
                 >
                   <span className="msl-rank">{index + 1}</span>
                   <span className="msl-name">{label(row.name)}</span>
-                  <span className="msl-bar" aria-hidden="true" title={`${label(row.name)}: ${row.count}`}>
-                    <i style={{ width: `${max ? (row.count / max) * 100 : 0}%` }} />
+                  <span
+                    className="msl-bar"
+                    aria-hidden="true"
+                    title={`${label(row.name)}: ${row.count}`}
+                  >
+                    <i
+                      style={{ width: `${max ? (row.count / max) * 100 : 0}%` }}
+                    />
                   </span>
                   <span className="msl-rate">
                     <strong>{percent(row.count, total)}</strong>
@@ -176,7 +205,25 @@ function RankCard({
 
 /* ---------------- Tabel detail ---------------- */
 
-type DetailTab = "papercard" | "meeting";
+type DetailTab = "papercard" | "meeting" | "bi";
+
+const BI_STATUS_VIEW: Record<BiRowStatus, { tone: string; label: Pair }> = {
+  open: {
+    tone: "is-danger",
+    label: ["Menunggu diterima", "Awaiting acceptance"],
+  },
+  inProgress: { tone: "", label: ["Dikerjakan", "In progress"] },
+  executed: {
+    tone: "",
+    label: ["Menunggu verifikasi", "Awaiting verification"],
+  },
+  solved: { tone: "is-primary", label: ["Selesai", "Solved"] },
+  withdrawn: { tone: "", label: ["Dibatalkan", "Withdrawn"] },
+  unknown: { tone: "", label: ["-", "-"] },
+};
+
+const syncTime = (value: string | null) =>
+  value ? value.replace("T", " ").slice(0, 16) : null;
 
 const STATUS_VIEW: Record<ProblemStatus, { tone: string; label: Pair }> = {
   unsolved: { tone: "", label: ["Belum selesai", "Unsolved"] },
@@ -186,13 +233,25 @@ const STATUS_VIEW: Record<ProblemStatus, { tone: string; label: Pair }> = {
 
 const PAGE_SIZE = 10;
 
-function LineCell({ lineCode, english }: { lineCode: string | null; english: boolean }) {
+function LineCell({
+  lineCode,
+  english,
+}: {
+  lineCode: string | null;
+  english: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const lines = useMemo(
-    () => (lineCode ? lineCode.split(",").map((s) => s.trim()).filter(Boolean) : []),
+    () =>
+      lineCode
+        ? lineCode
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : [],
     [lineCode]
   );
 
@@ -210,7 +269,11 @@ function LineCell({ lineCode, english }: { lineCode: string | null; english: boo
     updatePos();
     const onDown = (event: MouseEvent) => {
       const target = event.target as Node;
-      if (triggerRef.current?.contains(target) || popoverRef.current?.contains(target)) return;
+      if (
+        triggerRef.current?.contains(target) ||
+        popoverRef.current?.contains(target)
+      )
+        return;
       setOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
@@ -258,7 +321,11 @@ function LineCell({ lineCode, english }: { lineCode: string | null; english: boo
                 <span>
                   {lines.length} {english ? "lines" : "line"}
                 </span>
-                <button type="button" aria-label={english ? "Close" : "Tutup"} onClick={() => setOpen(false)}>
+                <button
+                  type="button"
+                  aria-label={english ? "Close" : "Tutup"}
+                  onClick={() => setOpen(false)}
+                >
                   <X size={12} aria-hidden="true" />
                 </button>
               </div>
@@ -284,6 +351,7 @@ function DetailPanel({
   onTabChange,
   paperState,
   meetingState,
+  biState,
   paperFilter,
   meetingFilter,
   onClearFilter,
@@ -297,6 +365,7 @@ function DetailPanel({
   onTabChange: (tab: DetailTab) => void;
   paperState: MasalahState;
   meetingState: MasalahState;
+  biState: BiState;
   paperFilter: string | null;
   meetingFilter: MeetingFilter;
   onClearFilter: (tab: DetailTab) => void;
@@ -310,10 +379,20 @@ function DetailPanel({
   const [now] = useState(() => new Date());
   const [paperTable, setPaperTable] = useState(NO_PAPER_TABLE);
   const [meetingTable, setMeetingTable] = useState(NO_MEETING_TABLE);
+  const [biTable, setBiTable] = useState(NO_BI_TABLE);
 
   useEffect(() => {
     setPage(0);
-  }, [tab, paperFilter, meetingFilter, paperTable, meetingTable]);
+  }, [tab, paperFilter, meetingFilter, paperTable, meetingTable, biTable]);
+
+  const biBase = useMemo(
+    () => (biState.kind === "ready" ? biState.rows : []),
+    [biState]
+  );
+  const biRows = useMemo(
+    () => biBase.filter((row) => matchesBiTable(row, biTable)),
+    [biBase, biTable]
+  );
 
   const paperBase = useMemo(
     () =>
@@ -345,28 +424,57 @@ function DetailPanel({
     [meetingBase, meetingTable]
   );
 
-  const state = tab === "papercard" ? paperState : meetingState;
-  const activeFilterLabel =
+  const state =
     tab === "papercard"
+      ? paperState
+      : tab === "meeting"
+      ? meetingState
+      : biState;
+  const activeFilterLabel =
+    tab === "bi"
+      ? null
+      : tab === "papercard"
       ? paperFilter
         ? paperLabel(paperFilter)
         : null
       : meetingFilter
-        ? meetingFilter.subKey
-          ? `${meetingFilter.code1} › ${meetingFilter.subKey}`
-          : meetingFilter.code1
-        : null;
-  const total = tab === "papercard" ? paperRows.length : meetingRows.length;
+      ? meetingFilter.subKey
+        ? `${meetingFilter.code1} › ${meetingFilter.subKey}`
+        : meetingFilter.code1
+      : null;
+  const total =
+    tab === "papercard"
+      ? paperRows.length
+      : tab === "meeting"
+      ? meetingRows.length
+      : biRows.length;
   const baseTotal =
-    tab === "papercard" ? paperBase.length : meetingBase.length;
+    tab === "papercard"
+      ? paperBase.length
+      : tab === "meeting"
+      ? meetingBase.length
+      : biBase.length;
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const current = Math.min(page, pageCount - 1);
   const start = current * PAGE_SIZE;
   const end = Math.min(start + PAGE_SIZE, total);
 
   const tabs: { key: DetailTab; label: Pair; count: number | null }[] = [
-    { key: "papercard", label: ["Masalah Papercard", "Papercard Issues"], count: paperState.kind === "ready" ? paperRows.length : null },
-    { key: "meeting", label: ["Masalah DM", "DM Issues"], count: meetingState.kind === "ready" ? meetingRows.length : null },
+    {
+      key: "papercard",
+      label: ["Masalah Papercard", "Papercard Issues"],
+      count: paperState.kind === "ready" ? paperRows.length : null,
+    },
+    {
+      key: "meeting",
+      label: ["Masalah DM", "DM Issues"],
+      count: meetingState.kind === "ready" ? meetingRows.length : null,
+    },
+    {
+      key: "bi",
+      label: ["Masalah Mesin", "Machine Issues"],
+      count: biState.kind === "ready" ? biRows.length : null,
+    },
   ];
 
   return (
@@ -387,15 +495,17 @@ function DetailPanel({
             </button>
           ))}
         </div>
-        <MasalahExportMenu
-          tab={tab}
-          range={range}
-          paperFilter={paperFilter}
-          meetingFilter={meetingFilter}
-          paperLabel={paperLabel}
-          paperTable={paperTable}
-          meetingTable={meetingTable}
-        />
+        {tab !== "bi" && (
+          <MasalahExportMenu
+            tab={tab}
+            range={range}
+            paperFilter={paperFilter}
+            meetingFilter={meetingFilter}
+            paperLabel={paperLabel}
+            paperTable={paperTable}
+            meetingTable={meetingTable}
+          />
+        )}
       </div>
 
       <div className="msl-detail-body">
@@ -404,9 +514,36 @@ function DetailPanel({
             <h2>{tr(["Detail Masalah", "Problem Details"])}</h2>
             <p>
               {tab === "papercard"
-                ? tr(["Item NG papercard, mengikuti periode kartu Top Masalah Papercard", "NG papercard items, following the period of the Top Papercard Problems card"])
-                : tr(["Masalah yang dicatat saat DM meeting selesai, mengikuti periode kartu Top Masalah DM Meeting", "Problems logged when DM meetings close, following the period of the Top DM Meeting Problems card"])}
+                ? tr([
+                    "Item NG papercard, mengikuti periode kartu Top Masalah Papercard",
+                    "NG papercard items, following the period of the Top Papercard Problems card",
+                  ])
+                : tab === "meeting"
+                ? tr([
+                    "Masalah yang dicatat saat DM meeting selesai, mengikuti periode kartu Top Masalah DM Meeting",
+                    "Problems logged when DM meetings close, following the period of the Top DM Meeting Problems card",
+                  ])
+                : tr([
+                    "Tiket kerusakan dari dashboard BI.",
+                    "Fault tickets from the BI dashboard, read-only. Times are shown exactly as in BI. Follows the period of the Top DM Meeting Problems card",
+                  ])}
             </p>
+            {tab === "bi" && biState.kind === "ready" && biState.sync && (
+              <p
+                className={`msl-muted${
+                  biState.sync.stale ? " msl-bi-stale" : ""
+                }`}
+                role={biState.sync.stale ? "alert" : undefined}
+              >
+                {biState.sync.stale
+                  ? tr([
+                      "Sinkronisasi BI terlambat. Data terakhir berhasil masuk: ",
+                      "BI sync is late. Last successful sync: ",
+                    ])
+                  : tr(["Sinkron terakhir: ", "Last sync: "])}
+                {syncTime(biState.sync.lastSuccessAt) ?? "–"}
+              </p>
+            )}
           </div>
           {activeFilterLabel && (
             <button
@@ -421,7 +558,14 @@ function DetailPanel({
           )}
         </div>
 
-        {state.kind === "ready" && (
+        {state.kind === "ready" && tab === "bi" && (
+          <MasalahBiToolbar
+            rows={biBase}
+            value={biTable}
+            onChange={setBiTable}
+          />
+        )}
+        {state.kind === "ready" && tab !== "bi" && (
           <MasalahToolbar
             tab={tab}
             paperRows={paperBase}
@@ -451,13 +595,100 @@ function DetailPanel({
             {baseTotal > 0
               ? uiText("Tidak ada data yang cocok dengan filter.")
               : english
-                ? "No problems in this period."
-                : "Belum ada masalah pada periode ini."}
+              ? "No problems in this period."
+              : "Belum ada masalah pada periode ini."}
           </div>
         ) : (
           <>
             <div className="msl-table-wrap">
-              {tab === "papercard" ? (
+              {tab === "bi" ? (
+                <table className="msl-table">
+                  <thead>
+                    <tr>
+                      <th>{tr(["Tanggal", "Date"])}</th>
+                      <th>{tr(["Input By", "Input By"])}</th>
+                      <th>{tr(["Line", "Line"])}</th>
+                      <th>{tr(["Kategori", "Category"])}</th>
+                      <th>{tr(["Masalah", "Problem"])}</th>
+                      <th>{tr(["Solusi", "Solution"])}</th>
+                      <th>{tr(["PIC", "PIC"])}</th>
+                      <th>{tr(["Status", "Status"])}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {biRows.slice(start, end).map((row) => (
+                      <tr key={row.key}>
+                        <td className="is-date">
+                          <div className="dm-pb-date-cell">
+                            <span>{row.date ?? "–"}</span>
+                            {row.time && (
+                              <span className="dm-pb-date-time">
+                                {row.time}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td>{row.inputBy ?? "–"}</td>
+                        <td className="is-line">
+                          <LineCell lineCode={row.line} english={english} />
+                        </td>
+                        <td>
+                          {row.categoryCodes ? (
+                            <CategoryCodeBadges
+                              categories={row.categoryLabels}
+                              codes={row.categoryCodes}
+                            />
+                          ) : row.categories.length ? (
+                            <div className="msl-badges">
+                              {row.categories.map((category) => (
+                                <span key={category} className="msl-badge">
+                                  {category}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            "–"
+                          )}
+                        </td>
+                        <td className="is-wide">
+                          <div>{row.problem ?? "–"}</div>
+                          {row.problemDetail && (
+                            <div className="msl-muted">{row.problemDetail}</div>
+                          )}
+                          <div className="msl-muted">
+                            {[row.faultCode, row.assetName, row.dmArea]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </div>
+                        </td>
+                        <td className="is-wide">
+                          <div>{row.solution ?? "–"}</div>
+                          {row.cause && (
+                            <div className="msl-muted">
+                              {tr(["Penyebab", "Cause"])}: {row.cause}
+                            </div>
+                          )}
+                        </td>
+                        <td>{row.pics.length ? row.pics.join(", ") : "–"}</td>
+                        <td>
+                          <span
+                            className={`msl-badge is-wrap ${
+                              BI_STATUS_VIEW[row.status].tone
+                            }`}
+                          >
+                            {tr(BI_STATUS_VIEW[row.status].label)}
+                          </span>
+                          {row.sourceMissing && (
+                            <div className="msl-muted">
+                              {tr(["Tidak ada di BI lagi", "No longer in BI"])}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : tab === "papercard" ? (
                 <table className="msl-table">
                   <thead>
                     <tr>
@@ -477,9 +708,17 @@ function DetailPanel({
                         <td className="is-line">
                           <LineCell lineCode={row.lineCode} english={english} />
                         </td>
-                        <td>{row.department ? departmentLabel(row.department) : "–"}</td>
                         <td>
-                          <span className={`msl-badge${row.mappedCategory ? " is-primary" : ""}`}>
+                          {row.department
+                            ? departmentLabel(row.department)
+                            : "–"}
+                        </td>
+                        <td>
+                          <span
+                            className={`msl-badge${
+                              row.mappedCategory ? " is-primary" : ""
+                            }`}
+                          >
                             {row.displayCategory}
                           </span>
                         </td>
@@ -497,7 +736,9 @@ function DetailPanel({
                       <th>{tr(["Tanggal", "Date"])}</th>
                       <th>{tr(["Input By", "Input By"])}</th>
                       <th>{tr(["Line", "Line"])}</th>
-                      <th>{tr(["Kategori (Code 1–3)", "Category (Code 1–3)"])}</th>
+                      <th>
+                        {tr(["Kategori (Code 1–3)", "Category (Code 1–3)"])}
+                      </th>
                       <th>{tr(["Masalah", "Problem"])}</th>
                       <th>{tr(["Solusi", "Solution"])}</th>
                       <th>{tr(["PIC", "PIC"])}</th>
@@ -530,7 +771,11 @@ function DetailPanel({
                           {row.categoryPath.parts.length ? (
                             <CategoryCodeBadges
                               categories={row.categoryPath.parts}
-                              codes={row.categoryPath.isPath ? row.categoryPath.parts : null}
+                              codes={
+                                row.categoryPath.isPath
+                                  ? row.categoryPath.parts
+                                  : null
+                              }
                             />
                           ) : (
                             "–"
@@ -538,10 +783,20 @@ function DetailPanel({
                         </td>
                         <td className="is-wide">{row.problem}</td>
                         <td className="is-wide">{row.solution || "–"}</td>
-                        <td>{row.picNames?.length ? row.picNames.join(", ") : "–"}</td>
-                        <td className="is-date">{row.dueDate ? row.dueDate.replace("T", " ") : "–"}</td>
                         <td>
-                          <span className={`msl-badge ${STATUS_VIEW[row.status].tone}`}>{tr(STATUS_VIEW[row.status].label)}</span>
+                          {row.picNames?.length ? row.picNames.join(", ") : "–"}
+                        </td>
+                        <td className="is-date">
+                          {row.dueDate ? row.dueDate.replace("T", " ") : "–"}
+                        </td>
+                        <td>
+                          <span
+                            className={`msl-badge ${
+                              STATUS_VIEW[row.status].tone
+                            }`}
+                          >
+                            {tr(STATUS_VIEW[row.status].label)}
+                          </span>
                         </td>
                       </tr>
                     ))}
@@ -558,10 +813,18 @@ function DetailPanel({
               </span>
               {pageCount > 1 && (
                 <div className="msl-pager-buttons">
-                  <button type="button" disabled={current === 0} onClick={() => setPage(current - 1)}>
+                  <button
+                    type="button"
+                    disabled={current === 0}
+                    onClick={() => setPage(current - 1)}
+                  >
                     {english ? "Previous" : "Sebelumnya"}
                   </button>
-                  <button type="button" disabled={current >= pageCount - 1} onClick={() => setPage(current + 1)}>
+                  <button
+                    type="button"
+                    disabled={current >= pageCount - 1}
+                    onClick={() => setPage(current + 1)}
+                  >
                     {english ? "Next" : "Berikutnya"}
                   </button>
                 </div>
@@ -589,7 +852,8 @@ export default function MasalahPage() {
   // Tiap kartu juga punya date picker sendiri untuk menimpa periodenya.
   const [range, setRange] = useState<DateRangeValue>(defaultRange);
   const [paperRange, setPaperRange] = useState<DateRangeValue>(defaultRange);
-  const [meetingRange, setMeetingRange] = useState<DateRangeValue>(defaultRange);
+  const [meetingRange, setMeetingRange] =
+    useState<DateRangeValue>(defaultRange);
   const [attempt, setAttempt] = useState(0);
   const retry = () => setAttempt((n) => n + 1);
 
@@ -599,8 +863,13 @@ export default function MasalahPage() {
   const [meetingFilter, setMeetingFilter] = useState<MeetingFilter>(null);
 
   const scrollToDetail = () => {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    detailRef.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    detailRef.current?.scrollIntoView({
+      behavior: reduced ? "auto" : "smooth",
+      block: "start",
+    });
   };
   const selectPaper = (name: string) => {
     setPaperFilter((current) => (current === name ? null : name));
@@ -622,7 +891,10 @@ export default function MasalahPage() {
     setDetailTab("meeting");
     scrollToDetail();
   };
-  const clearFilter = (tab: DetailTab) => (tab === "papercard" ? setPaperFilter(null) : setMeetingFilter(null));
+  const clearFilter = (tab: DetailTab) => {
+    if (tab === "papercard") setPaperFilter(null);
+    else if (tab === "meeting") setMeetingFilter(null);
+  };
 
   const changeAll = (value: DateRangeValue) => {
     setRange(value);
@@ -632,10 +904,14 @@ export default function MasalahPage() {
 
   const paperState = useMasalahData(paperRange, attempt);
   const meetingState = useMasalahData(meetingRange, attempt);
+  const biState = useBiFaults(meetingRange, attempt);
 
   const paperReady = paperState.kind === "ready" ? paperState : null;
   const meetingReady = meetingState.kind === "ready" ? meetingState : null;
-  const papercard = useMemo(() => (paperReady ? papercardRank(paperReady.papercard) : null), [paperReady]);
+  const papercard = useMemo(
+    () => (paperReady ? papercardRank(paperReady.papercard) : null),
+    [paperReady]
+  );
   const meeting = useMemo(
     () =>
       meetingReady
@@ -655,8 +931,12 @@ export default function MasalahPage() {
     [meetingReady, meetingFilter]
   );
 
-  const paperLabel = (name: string) => (english ? PAPERCARD_EN[name] ?? name : `${name} (${PAPERCARD_EN[name] ?? name})`);
-  const sum = (rows: RankRow[] | null) => rows?.reduce((total, row) => total + row.count, 0) ?? 0;
+  const paperLabel = (name: string) =>
+    english
+      ? PAPERCARD_EN[name] ?? name
+      : `${name} (${PAPERCARD_EN[name] ?? name})`;
+  const sum = (rows: RankRow[] | null) =>
+    rows?.reduce((total, row) => total + row.count, 0) ?? 0;
   const findings = sum(papercard);
   const lossTotal = sum(meeting);
   const topCause = papercard && papercard[0]?.count > 0 ? papercard[0] : null;
@@ -668,7 +948,9 @@ export default function MasalahPage() {
     <main className="msl">
       <section className="msl-page-heading">
         <div>
-          <p className="msl-eyebrow">{tr(["OPERASIONAL DM", "DM OPERATIONS"])}</p>
+          <p className="msl-eyebrow">
+            {tr(["OPERASIONAL DM", "DM OPERATIONS"])}
+          </p>
           <h1>{tr(["Tracking Abnormal", "Abnormal Tracking"])}</h1>
           <p className="msl-muted">
             {tr([
@@ -681,12 +963,16 @@ export default function MasalahPage() {
         <div className="msl-filters">
           <label>
             <span>{tr(["Periode", "Period"])}</span>
-            <DateRangePicker value={range} onChange={changeAll} maxDate={jakartaToday()} />
+            <DateRangePicker
+              value={range}
+              onChange={changeAll}
+              maxDate={jakartaToday()}
+            />
           </label>
         </div>
       </section>
 
-      {(
+      {
         <>
           <section className="msl-kpis">
             <Kpi
@@ -694,7 +980,10 @@ export default function MasalahPage() {
               icon={<ClipboardList size={14} />}
               tone="amber"
               value={paperReady ? findings : dash}
-              caption={tr(["Item NG (5M+1E) pada periode ini", "NG items (5M 1E) in this period"])}
+              caption={tr([
+                "Item NG (5M+1E) pada periode ini",
+                "NG items (5M 1E) in this period",
+              ])}
             />
             <Kpi
               label={tr(["Penyebab utama papercard", "Top papercard cause"])}
@@ -704,7 +993,13 @@ export default function MasalahPage() {
               value={topCause ? paperLabel(topCause.name) : dash}
               caption={
                 topCause
-                  ? `${percent(topCause.count, findings)} · ${topCause.count} ${unitFor(topCause.count, ["temuan", "findings"], english)}`
+                  ? `${percent(topCause.count, findings)} · ${
+                      topCause.count
+                    } ${unitFor(
+                      topCause.count,
+                      ["temuan", "findings"],
+                      english
+                    )}`
                   : noData
               }
             />
@@ -713,7 +1008,10 @@ export default function MasalahPage() {
               icon={<Users size={14} />}
               tone="amber"
               value={meetingReady ? meetingReady.meeting.length : dash}
-              caption={tr(["Dicatat saat meeting selesai", "Logged when meetings close"])}
+              caption={tr([
+                "Dicatat saat meeting selesai",
+                "Logged when meetings close",
+              ])}
             />
             <Kpi
               label={tr(["Loss utama meeting", "Top meeting loss"])}
@@ -723,7 +1021,13 @@ export default function MasalahPage() {
               value={topLoss ? topLoss.name : dash}
               caption={
                 topLoss
-                  ? `${percent(topLoss.count, lossTotal)} · ${topLoss.count} ${unitFor(topLoss.count, ["masalah", "problems"], english)}`
+                  ? `${percent(topLoss.count, lossTotal)} · ${
+                      topLoss.count
+                    } ${unitFor(
+                      topLoss.count,
+                      ["masalah", "problems"],
+                      english
+                    )}`
                   : noData
               }
             />
@@ -731,7 +1035,10 @@ export default function MasalahPage() {
 
           <div className="msl-grid">
             <RankCard
-              title={["Top Masalah Papercard (5M+1E)", "Top Papercard Problems (5M+1E)"]}
+              title={[
+                "Top Masalah Papercard (5M+1E)",
+                "Top Papercard Problems (5M+1E)",
+              ]}
               subtitle={[
                 "Dikelompokkan berdasarkan 5M+1E (Man, Machine, Material, Method, Measurement, Environment)",
                 "Grouped by 5M+1E (Man, Machine, Material, Method, Measurement, Environment)",
@@ -739,7 +1046,9 @@ export default function MasalahPage() {
               unit={["temuan", "findings"]}
               rows={papercard}
               loading={paperState.kind === "loading"}
-              error={paperState.kind === "error" ? paperState.message : undefined}
+              error={
+                paperState.kind === "error" ? paperState.message : undefined
+              }
               onRetry={retry}
               range={paperRange}
               onRangeChange={setPaperRange}
@@ -757,7 +1066,9 @@ export default function MasalahPage() {
               unit={["masalah", "problems"]}
               rows={meeting}
               loading={meetingState.kind === "loading"}
-              error={meetingState.kind === "error" ? meetingState.message : undefined}
+              error={
+                meetingState.kind === "error" ? meetingState.message : undefined
+              }
               onRetry={retry}
               range={meetingRange}
               onRangeChange={setMeetingRange}
@@ -766,27 +1077,48 @@ export default function MasalahPage() {
               onSelect={selectMeeting}
               renderExpanded={(row) =>
                 activeSubCodes.length > 0 ? (
-                  <div className="msl-sublist" role="region" aria-label={tr(["Rincian sub-kode", "Sub-code breakdown"])}>
+                  <div
+                    className="msl-sublist"
+                    role="region"
+                    aria-label={tr(["Rincian sub-kode", "Sub-code breakdown"])}
+                  >
                     {activeSubCodes.map((sub) => {
                       const isSubSelected = meetingFilter?.subKey === sub.key;
                       return (
                         <button
                           key={sub.key}
                           type="button"
-                          className={`msl-subrow${isSubSelected ? " is-selected" : ""}`}
+                          className={`msl-subrow${
+                            isSubSelected ? " is-selected" : ""
+                          }`}
                           aria-pressed={isSubSelected}
                           onClick={() => selectMeetingSub(row.name, sub.key)}
                         >
                           <span className="msl-subrow-path">
                             {sub.parts.map((part, idx) => (
-                              <span key={`${part}-${idx}`} className="msl-code-step">
-                                {idx > 0 && <span className="msl-code-sep" aria-hidden="true">›</span>}
+                              <span
+                                key={`${part}-${idx}`}
+                                className="msl-code-step"
+                              >
+                                {idx > 0 && (
+                                  <span
+                                    className="msl-code-sep"
+                                    aria-hidden="true"
+                                  >
+                                    ›
+                                  </span>
+                                )}
                                 <span>{part}</span>
                               </span>
                             ))}
                           </span>
                           <span className="msl-subrow-count">
-                            {sub.count} {unitFor(sub.count, ["masalah", "problems"], english)}
+                            {sub.count}{" "}
+                            {unitFor(
+                              sub.count,
+                              ["masalah", "problems"],
+                              english
+                            )}
                           </span>
                         </button>
                       );
@@ -804,6 +1136,7 @@ export default function MasalahPage() {
             onTabChange={setDetailTab}
             paperState={paperState}
             meetingState={meetingState}
+            biState={biState}
             paperFilter={paperFilter}
             meetingFilter={meetingFilter}
             onClearFilter={clearFilter}
@@ -812,7 +1145,7 @@ export default function MasalahPage() {
             onRetry={retry}
           />
         </>
-      )}
+      }
     </main>
   );
 }

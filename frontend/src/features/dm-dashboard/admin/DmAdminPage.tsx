@@ -50,6 +50,7 @@ import type { DmGroup } from "./dmGroupsStore";
 import "./AdminPanel.css";
 import ProblemsPage from "../leader/problems/ProblemsPage";
 import PapercardProblems from "./PapercardProblems";
+import BiProblems from "./BiProblems";
 import FiveWhyWorkspace from "../fivewhy/FiveWhyWorkspace";
 import "../fivewhy/FiveWhy.css";
 import PapercardHistory from "./PapercardHistory";
@@ -231,11 +232,11 @@ const tabLabels: Record<DmAdminTabKey, { crumb: string; title: string }> = {
     crumb: "Tracking Masalah",
     title: "Tracking Masalah DM Meeting dan Papercard",
   },
-    fivewhy: {
+  fivewhy: {
     crumb: "5Why & PDCA",
     title: "Analisis 5Why & PDCA",
   },
-    standard: {
+  standard: {
     crumb: "Usulan Standar",
     title: "Usulan Standar Baru dari 5Why & PDCA",
   },
@@ -247,7 +248,7 @@ const tabLabels: Record<DmAdminTabKey, { crumb: string; title: string }> = {
     crumb: "SQDIP",
     title: "SQDIP Monitoring: Skor Harian per Leader dan Line",
   },
-    perf: {
+  perf: {
     crumb: "OTP, Output, WIP & OPE",
     title: "KPI Monitoring: OTP, Output, WIP, dan OPE Bulanan",
   },
@@ -297,11 +298,11 @@ const ADMIN_TAB_HEADERS: Record<
     title: "Tracking Masalah",
     description: "Tindak lanjut masalah meeting & temuan NG.",
   },
-    fivewhy: {
+  fivewhy: {
     title: "Analisis 5Why & PDCA",
     description: "Analisis akar masalah menggunakan metode 5Why & siklus PDCA.",
   },
-    standard: {
+  standard: {
     title: "Usulan Standar",
     description: "5Why & PDCA yang ditandai Supervisor sebagai standar baru.",
   },
@@ -313,7 +314,7 @@ const ADMIN_TAB_HEADERS: Record<
     title: "Monitoring SQDIP",
     description: "Skor harian SQDIP per leader dan lini.",
   },
-    perf: {
+  perf: {
     title: "Monitoring OTP, Output, WIP & OPE",
     description: "Target dan aktual bulanan, rata-rata Q dan tahunan.",
   },
@@ -343,9 +344,9 @@ function AdminWorkspace({
     "template" | "workshop" | "meeting" | "holiday"
   >("template");
   const [problemSub, setProblemSub] = useState<
-    "meeting" | "papercard" | "fivewhy"
+    "meeting" | "papercard" | "bi" | "fivewhy"
   >("meeting");
-    const [standardTarget, setStandardTarget] = useState<StandardTarget | null>(
+  const [standardTarget, setStandardTarget] = useState<StandardTarget | null>(
     null
   );
   const openPapercardFor = (target: StandardTarget) => {
@@ -778,9 +779,9 @@ function AdminWorkspace({
               activeTab === "perf" ||
               activeTab === "flowchart" ||
               activeTab === "abnormal" ||
-activeTab === "problems"
-  ? " is-bare"
-  : ""
+              activeTab === "problems"
+                ? " is-bare"
+                : ""
             }`}
           >
             {activeTab === "dashboard" && (
@@ -1300,16 +1301,14 @@ activeTab === "problems"
                     {uiText("Hari Libur")}
                   </button>
                 </div>
-                
+
                 {papercardSub === "template" ? (
                   <PapercardTemplateManager
                     workshops={workshops}
                     lines={lines}
                     target={standardTarget}
                     onTargetDone={() => setStandardTarget(null)}
-                    
                   />
-                  
                 ) : papercardSub === "workshop" ? (
                   <WorkshopScheduleCard />
                 ) : papercardSub === "holiday" ? (
@@ -1377,7 +1376,7 @@ activeTab === "problems"
               </div>
             )}
             {activeTab === "problems" && (
-  <div className="dm-admin-section tm-page">
+              <div className="dm-admin-section tm-page">
                 <div
                   className="dm-subtabs"
                   role="group"
@@ -1406,6 +1405,16 @@ activeTab === "problems"
                   <button
                     type="button"
                     className={`dm-subtab${
+                      problemSub === "bi" ? " is-active" : ""
+                    }`}
+                    aria-pressed={problemSub === "bi"}
+                    onClick={() => setProblemSub("bi")}
+                  >
+                    {uiText("Masalah Mesin")}
+                  </button>
+                  <button
+                    type="button"
+                    className={`dm-subtab${
                       problemSub === "fivewhy" ? " is-active" : ""
                     }`}
                     aria-pressed={problemSub === "fivewhy"}
@@ -1418,6 +1427,8 @@ activeTab === "problems"
                   <ProblemsPage adminLayout />
                 ) : problemSub === "papercard" ? (
                   <PapercardProblems lines={lines} call={call} />
+                ) : problemSub === "bi" ? (
+                  <BiProblems />
                 ) : (
                   <FiveWhyWorkspace embedded />
                 )}

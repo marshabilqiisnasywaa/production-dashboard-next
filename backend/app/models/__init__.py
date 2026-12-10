@@ -1,4 +1,5 @@
 from app.models.abnormal_category import AbnormalCategory
+from app.models.bi_fault import BiFault, BiFaultEdit, BiSyncRun
 from app.models.board import Board
 from app.models.board_member import BoardMember
 from app.models.dm_group import DmGroup
@@ -36,6 +37,9 @@ from app.models.workshop_meeting import (
 
 
 __all__ = [
+    "BiFault",
+    "BiFaultEdit",
+    "BiSyncRun",
     "ScorecardArchive",
     "FiveWhyAnalysis",
     "FiveWhyDocument",

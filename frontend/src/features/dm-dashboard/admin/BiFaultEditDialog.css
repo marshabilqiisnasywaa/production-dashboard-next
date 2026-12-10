@@ -1,0 +1,91 @@
+.bi-edit-card {
+  width: 600px;
+}
+
+.bi-edit-sub {
+  margin: 2px 0 0;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.bi-edit-note {
+  margin: 0 0 12px;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.bi-edit-tag {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e3f4ea;
+  color: #0b6b3a;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.bi-edit-orig,
+.bi-edit-warn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-top: 4px;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.bi-edit-warn {
+  padding: 6px 8px;
+  border: 1px solid #f3d9a4;
+  border-radius: 8px;
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.bi-edit-warn-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.bi-edit-orig button,
+.bi-edit-warn button,
+.bi-edit-link {
+  padding: 2px 8px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.bi-edit-link {
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.bi-edit-cats {
+  display: grid;
+  gap: 8px;
+}
+
+.bi-edit-cat {
+  display: grid;
+  gap: 4px;
+}
+
+.bi-edit-cat-label {
+  color: #4b5563;
+  font-size: 12px;
+}
+
+.bi-edit-foot {
+  flex-wrap: wrap;
+}
+
+.bi-edit-reset {
+  margin-right: auto;
+}

@@ -843,3 +843,18 @@
     transition: none;
   }
 }
+.msl-table td .msl-muted {
+  margin: 2px 0 0;
+  font-size: 12px;
+}
+
+.msl-muted.msl-bi-stale {
+  color: #c93630;
+  font-weight: 600;
+}
+
+.msl-badge.is-wrap {
+  border-radius: 12px;
+  white-space: normal;
+  text-align: left;
+}

@@ -1,0 +1,106 @@
+.tm-page .dml-pb.bi-problems .dml-pb-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.tm-page .dml-pb.bi-problems .dml-pb-search {
+  max-width: 28rem;
+}
+
+.bi-problems .bi-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.tm-page .dml-pb.bi-problems .dml-pb-filters {
+  grid-column: 1 / -1;
+  justify-content: flex-start;
+}
+
+.tm-page .dml-pb.bi-problems .dml-pb-table.bi-table {
+  min-width: 1060px;
+  table-layout: fixed;
+}
+
+.bi-table .bi-col-date { width: 100px; }
+.bi-table .bi-col-reporter { width: 112px; }
+.bi-table .bi-col-line { width: 90px; }
+.bi-table .bi-col-category { width: 160px; }
+.bi-table .bi-col-solution { width: 180px; }
+.bi-table .bi-col-pic { width: 116px; }
+.bi-table .bi-col-status { width: 128px; }
+.bi-table .bi-col-action { width: 56px; }
+
+.tm-page .dml-pb.bi-problems .dml-pb-table.bi-table th,
+.tm-page .dml-pb.bi-problems .dml-pb-table.bi-table td {
+  padding: 12px 10px;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
+.tm-page .dml-pb.bi-problems .dml-pb-table.bi-table td:nth-child(6) {
+  max-width: none;
+  white-space: normal;
+}
+
+.tm-page .dml-pb.bi-problems .dml-pb-table.bi-table th:last-child,
+.tm-page .dml-pb.bi-problems .dml-pb-table.bi-table td:last-child {
+  padding: 8px;
+  text-align: center;
+}
+
+.bi-table .bi-title {
+  font-weight: 600;
+}
+
+.bi-table .bi-sub {
+  margin-top: 2px;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.bi-table .dm-history-chip {
+  border-radius: 8px;
+  white-space: normal;
+}
+
+.bi-table .dm-cat-badges {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.bi-table .bi-edit-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid #dfe4e8;
+  border-radius: 8px;
+  background: #fff;
+  color: #4b5563;
+  cursor: pointer;
+}
+
+.bi-table .bi-edit-btn:hover,
+.bi-table .bi-edit-btn:focus-visible {
+  border-color: #059669;
+  color: #059669;
+}
+
+.tm-page .dml-pb.bi-problems .bi-actions {
+  order: 2;
+}
+
+.tm-page .dml-pb.bi-problems .dml-pb-search {
+  width: 100%;
+}
+
+.tm-page .dml-pb.bi-problems .dml-pb-table.bi-table thead th {
+  height: 40px;
+  padding-block: 10px;
+  vertical-align: middle;
+}

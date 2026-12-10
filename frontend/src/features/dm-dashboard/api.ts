@@ -1087,6 +1087,76 @@ export type DmPublicMeetingProblem = {
   respondedAt: string | null;
 };
 
+export type DmBiFault = {
+  faultCode: string;
+  isFailureCode: string | null;
+  failureName: string | null;
+  faultDate: string | null;
+  dtStatus: string | null;
+  sysCode: string | null;
+  dmArea: string | null;
+  rptUser: string | null;
+  deviceCode: string | null;
+  deviceName: string | null;
+  faultDescribe: string | null;
+  exeUser: string | null;
+  quesName: string | null;
+  reasonName: string | null;
+  solutionName: string | null;
+  pendingMemo: string | null;
+  workshop: string | null;
+  acceptTime: number | null;
+  faultTime: number | null;
+  lastSeenAt: string;
+  dataChangedAt: string;
+  sourceMissing: boolean;
+  categoryCodes: string[] | null;
+  categoryLabels: string[] | null;
+  edited: string[];
+  bi: Record<string, string | null>;
+  biChanged: string[];
+  editedBy: string | null;
+  editedAt: string | null;
+};
+
+export type DmBiFaultPatch = {
+  dmArea?: string | null;
+  faultDescribe?: string | null;
+  quesName?: string | null;
+  solutionName?: string | null;
+  pendingMemo?: string | null;
+  categoryCodes?: string[] | null;
+};
+
+export const biFaultApi = {
+  update: (faultCode: string, patch: DmBiFaultPatch) =>
+    request<DmBiFault>(
+      `/bi-faults/${encodeURIComponent(faultCode)}`,
+      json("PATCH", patch),
+      true
+    ),
+  reset: (faultCode: string) =>
+    request<DmBiFault>(
+      `/bi-faults/${encodeURIComponent(faultCode)}/edits`,
+      { method: "DELETE" },
+      true
+    ),
+};
+
+export type DmBiSyncStatus = {
+  lastStatus: string | null;
+  lastAttemptAt: string | null;
+  lastError: string | null;
+  lastSuccessAt: string | null;
+  stale: boolean;
+};
+
+export type DmBiFaultList = {
+  items: DmBiFault[];
+  total: number;
+  sync: DmBiSyncStatus;
+};
+
 export const publicApi = {
   scorecardReport: (range: { from: string; to: string }) =>
     request<{
@@ -1126,6 +1196,8 @@ export const publicApi = {
       meeting: DmPublicMeetingProblem[];
       abnormalCategories: DmPublicAbnormalCategory[];
     }>("/public/problems/report?" + new URLSearchParams(range)),
+  biFaults: (range: { from: string; to: string }) =>
+    request<DmBiFaultList>("/public/bi-faults?" + new URLSearchParams(range)),
   papercardKpi: (params: KpiParams) =>
     request<DmPapercardKpi>("/public/papercard-kpi?" + kpiQuery(params, true)),
   standupKpi: (params: KpiParams) =>
