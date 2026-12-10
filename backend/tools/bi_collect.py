@@ -75,6 +75,10 @@ def acquire_lock() -> bool:
     return True
 
 
+TALL_VIEWPORT = {"width": 1920, "height": 2400}
+ANY_WIDGET_PATH = "getShareChartDisplayData/"
+
+
 def capture_session(headless: bool, wait: int):
     from playwright.sync_api import Error as PlaywrightError
     from playwright.sync_api import sync_playwright
@@ -82,13 +86,20 @@ def capture_session(headless: bool, wait: int):
     PROFILE_DIR.mkdir(parents=True, exist_ok=True)
     captured = {}
     with sync_playwright() as pw:
-        ctx = pw.chromium.launch_persistent_context(str(PROFILE_DIR), channel="msedge", headless=headless, no_viewport=True)
+        sizing = {"viewport": TALL_VIEWPORT} if headless else {"no_viewport": True}
+        ctx = pw.chromium.launch_persistent_context(str(PROFILE_DIR), channel="msedge", headless=headless, **sizing)
         try:
             page = ctx.pages[0] if ctx.pages else ctx.new_page()
 
             def on_request(req):
-                if req.method == "POST" and WIDGET_PATH in req.url and "request" not in captured:
+                if req.method == "POST" and ANY_WIDGET_PATH in req.url:
+                    captured.setdefault("dashboard_at", time.time())
+                if req.method != "POST" or WIDGET_PATH not in req.url or "request" in captured:
+                    return
+                if req.post_data:
                     captured["request"] = req
+                else:
+                    log(f"Request data tanpa body dilewati (content-length={req.headers.get('content-length', '-')}).")
 
             page.on("request", on_request)
             try:
@@ -96,8 +107,12 @@ def capture_session(headless: bool, wait: int):
             except PlaywrightError as exc:
                 log(f"Peringatan saat membuka dashboard: {exc.__class__.__name__}")
             deadline = time.time() + wait
+            enlarged = headless
             while "request" not in captured and time.time() < deadline:
                 page.wait_for_timeout(1000)
+                if not enlarged and "dashboard_at" in captured and time.time() - captured["dashboard_at"] > 5:
+                    page.set_viewport_size(TALL_VIEWPORT)
+                    enlarged = True
             req = captured.get("request")
             if req is None:
                 return None
