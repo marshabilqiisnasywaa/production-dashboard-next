@@ -140,6 +140,8 @@ export function matchesMeetingTable(
     (!due || (due === "overdue") === (row.status === "escalated")) &&
     includesQuery(search, [
       row.problem,
+      row.cause,
+      row.solution,
       row.lineCode,
       row.sessionLabel,
       row.date,

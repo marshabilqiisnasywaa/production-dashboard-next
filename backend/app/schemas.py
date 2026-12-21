@@ -471,11 +471,15 @@ class MeetingSummaryIn(CamelModel):
     line_codes: list[Annotated[str, Field(min_length=1, max_length=32)]] | None = None
     custom_line_codes: list[str] = Field(default_factory=list)
     pics: list[SummaryPicIn] | None = None
+    cause: str | None = Field(default=None, max_length=2000)
     solution: str | None = Field(default=None, max_length=2000)
     status: Literal["open", "in_progress", "resolved"] | None = None
+    resolved_at: str | None = Field(default=None, max_length=32)
 
     @model_validator(mode="after")
     def validate_custom_line(self):
+        if self.cause is not None:
+            self.cause = self.cause.strip() or None
         if self.solution is not None:
             self.solution = self.solution.strip() or None
         if self.status == "resolved" and not self.solution:
@@ -504,6 +508,9 @@ class MeetingSummaryOut(CamelModel):
     category_codes: list[str] | None = None
     occurred_at: str | None = None
     responded_at: str | None = None
+    cause: str | None = None
+    resolved_at: datetime | None = None
+    duration_minutes: int | None = None
     solution: str | None = None
     pic_name: str
     pic_id: int | None
@@ -529,6 +536,9 @@ class myProblemOut(CamelModel):
     category_codes: list[str] | None = None
     occurred_at: str | None = None
     responded_at: str | None = None
+    cause: str | None = None
+    resolved_at: datetime | None = None
+    duration_minutes: int | None = None
     solution : str | None = None
     pic_name : str
     pic_id : int | None
@@ -538,6 +548,9 @@ class myProblemOut(CamelModel):
 
 class problemStatusIn(CamelModel):
     status : ProblemStatus
+    resolved_at: str | None = Field(default=None, max_length=32)
+    cause: str | None = Field(default=None, max_length=2000)
+    solution: str | None = Field(default=None, max_length=2000)
 
 class ProblemSolutionIn(CamelModel):
     solution: str | None = None
@@ -1058,6 +1071,9 @@ class PublicMeetingProblemOut(CamelModel):
     status: str = "open"
     occurred_at: str | None = None
     responded_at: str | None = None
+    cause: str | None = None
+    resolved_at: datetime | None = None
+    duration_minutes: int | None = None
 
 
 class PublicProblemsReportOut(CamelModel):

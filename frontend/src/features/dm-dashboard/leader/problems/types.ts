@@ -34,7 +34,9 @@ export interface ProblemRow {
   categoryCodes?: string[] | null;
   occurredAt?: string | null;
   respondedAt?: string | null;
+  cause?: string | null;
   solution?: string | null;
+  durationMinutes?: number | null;
   picName: string;
   picDept?: string | null;
   due: string;

@@ -1085,6 +1085,9 @@ export type DmPublicMeetingProblem = {
   status: string;
   occurredAt: string | null;
   respondedAt: string | null;
+  cause?: string | null;
+  resolvedAt?: string | null;
+  durationMinutes?: number | null;
 };
 
 export type DmBiFault = {
@@ -1898,12 +1901,21 @@ export type DmMyProblem = {
   categoryCodes?: string[] | null;
   occurredAt?: string | null;
   respondedAt?: string | null;
+  cause?: string | null;
+  resolvedAt?: string | null;
+  durationMinutes?: number | null;
   solution?: string | null;
   picName: string;
   picId?: number | null;
   picDept?: string | null;
   dueDate?: string | null;
   status: string;
+};
+
+export type DmProblemResolution = {
+  cause: string;
+  solution: string;
+  resolvedAt: string;
 };
 
 export type DmClosureRate = {
@@ -2132,10 +2144,14 @@ export const meetingApi = {
       json("PATCH", { solution }),
       true
     ),
-  setProblemStatus: (id: number, status: "open" | "in_progress" | "resolved") =>
+  setProblemStatus: (
+    id: number,
+    status: "open" | "in_progress" | "resolved",
+    resolution?: DmProblemResolution
+  ) =>
     request<DmMyProblem>(
       `/meetings/problems/${id}`,
-      json("PATCH", { status }),
+      json("PATCH", { status, ...resolution }),
       true
     ),
   problems: (lineId?: number) => {
@@ -2156,7 +2172,9 @@ export const meetingApi = {
     lineCode?: string | null;
     customLine?: boolean;
     picEmployeeNo?: string | null;
+    cause?: string | null;
     solution?: string | null;
+    resolvedAt?: string | null;
     status?: "open" | "in_progress" | "resolved";
   }) => request<DmMyProblem>("/meetings/problems", json("POST", input), true),
   updateProblem: (
@@ -2175,7 +2193,9 @@ export const meetingApi = {
       lineCode?: string | null;
       customLine?: boolean;
       picEmployeeNo?: string | null;
+      cause?: string | null;
       solution?: string | null;
+      resolvedAt?: string | null;
       status?: "open" | "in_progress" | "resolved";
     }
   ) =>

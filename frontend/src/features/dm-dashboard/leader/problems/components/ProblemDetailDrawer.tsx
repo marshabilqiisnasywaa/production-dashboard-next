@@ -7,7 +7,7 @@ import { useUiText } from "@/locales/useUiText";
 import { departmentLabel } from "@/features/dm-dashboard/departments";
 import { formatDue } from "../../meeting/utils";
 import type { ProblemRow, ProblemStatus } from "../types";
-import { formatMeetingDate, formatOverdue } from "../utils";
+import { formatDuration, formatMeetingDate, formatOverdue } from "../utils";
 import { CategoryCodeBadges } from "./CategoryCodeBadges";
 
 const STATUS_VIEW: Record<
@@ -166,6 +166,17 @@ export default function ProblemDetailDrawer({
           </section>
 
           <section className="dml-pb-detail-section">
+            <h3>{uiText("Penyebab")}</h3>
+            <p
+              className={
+                "dml-pb-detail-copy" + (problem.cause ? "" : " is-muted")
+              }
+            >
+              {problem.cause || uiText("Belum ada penyebab tercatat.")}
+            </p>
+          </section>
+
+          <section className="dml-pb-detail-section">
             <h3>{uiText("Tindak Lanjut / Solusi")}</h3>
             <p
               className={
@@ -211,6 +222,32 @@ export default function ProblemDetailDrawer({
               )}
             </div>
           </section>
+
+          {problem.status === "solved" && (
+            <section className="dml-pb-detail-section">
+              <h3>{uiText("Penyelesaian")}</h3>
+              <div className="dml-pb-detail-grid">
+                <div className="dml-pb-detail-info">
+                  <span className="dml-pb-detail-label">
+                    <Clock3 size={14} aria-hidden="true" />
+                    {uiText("Waktu selesai")}
+                  </span>
+                  <div className="dml-pb-detail-value">
+                    {problem.solvedAt ? formatDue(problem.solvedAt, uiLocale) : "-"}
+                  </div>
+                </div>
+                <div className="dml-pb-detail-info">
+                  <span className="dml-pb-detail-label">
+                    <Clock3 size={14} aria-hidden="true" />
+                    {uiText("Lama masalah")}
+                  </span>
+                  <div className="dml-pb-detail-value">
+                    {formatDuration(problem.durationMinutes, uiLocale) ?? "-"}
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
         </div>
       </aside>
     </div>,

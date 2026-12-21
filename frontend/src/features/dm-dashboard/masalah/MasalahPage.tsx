@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { departmentLabel } from "../departments";
 import { CategoryCodeBadges } from "../leader/problems/components/CategoryCodeBadges";
 import { formatIncidentTimeSubtext } from "../leader/problems/categoryText";
+import { formatDuration } from "../leader/problems/utils";
 import {
   AlertTriangle,
   ChevronDown,
@@ -374,7 +375,7 @@ function DetailPanel({
   onRetry: () => void;
 }) {
   const tr = ([id, en]: Pair) => (english ? en : id);
-  const { text: uiText } = useUiText();
+  const { text: uiText, locale: uiLocale } = useUiText();
   const [page, setPage] = useState(0);
   const [now] = useState(() => new Date());
   const [paperTable, setPaperTable] = useState(NO_PAPER_TABLE);
@@ -740,9 +741,11 @@ function DetailPanel({
                         {tr(["Kategori (Code 1–3)", "Category (Code 1–3)"])}
                       </th>
                       <th>{tr(["Masalah", "Problem"])}</th>
+                      <th>{tr(["Penyebab", "Cause"])}</th>
                       <th>{tr(["Solusi", "Solution"])}</th>
                       <th>{tr(["PIC", "PIC"])}</th>
                       <th>{tr(["Due date", "Due date"])}</th>
+                      <th>{tr(["Lama masalah", "Duration"])}</th>
                       <th>{tr(["Status", "Status"])}</th>
                     </tr>
                   </thead>
@@ -782,12 +785,18 @@ function DetailPanel({
                           )}
                         </td>
                         <td className="is-wide">{row.problem}</td>
+                        <td className="is-wide">{row.cause || "–"}</td>
                         <td className="is-wide">{row.solution || "–"}</td>
                         <td>
                           {row.picNames?.length ? row.picNames.join(", ") : "–"}
                         </td>
                         <td className="is-date">
                           {row.dueDate ? row.dueDate.replace("T", " ") : "–"}
+                        </td>
+                        <td className="is-date">
+                          {row.status === "solved"
+                            ? formatDuration(row.durationMinutes, uiLocale) ?? "–"
+                            : "–"}
                         </td>
                         <td>
                           <span

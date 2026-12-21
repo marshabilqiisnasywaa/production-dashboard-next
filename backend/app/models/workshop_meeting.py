@@ -102,6 +102,7 @@ class WorkshopMeetingSummary(Base):
     category_codes: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     occurred_at: Mapped[str | None] = mapped_column(String(32))
     responded_at: Mapped[str | None] = mapped_column(String(32))
+    cause: Mapped[str | None] = mapped_column(Text, nullable=True)
     solution: Mapped[str | None] = mapped_column(Text, nullable=True)
     pic_name: Mapped[str] = mapped_column(String(120))
     pic_id: Mapped[int | None] = mapped_column(ForeignKey("employees.id", ondelete="SET NULL"), index=True)
@@ -109,6 +110,7 @@ class WorkshopMeetingSummary(Base):
     line_code: Mapped[str | None] = mapped_column(String(32))
     status: Mapped[str] = mapped_column(String(16), default="open", server_default="open")
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    resolved_recorded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_escalated_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

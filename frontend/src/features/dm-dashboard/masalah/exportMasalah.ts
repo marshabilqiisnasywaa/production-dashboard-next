@@ -1,6 +1,7 @@
 import type { Row } from "write-excel-file/universal";
 import { departmentLabel } from "../departments";
 import { formatIncidentTimeSubtext } from "../leader/problems/categoryText";
+import { toLocalInputValue } from "../leader/problems/utils";
 import {
   excelDate,
   head,
@@ -25,6 +26,13 @@ const STATUS_TEXT: Record<ProblemStatus, string> = {
 
 const longText = (value: string | null) =>
   value ? { value, wrap: true } : null;
+
+const localDateTime = (value: string | null | undefined) => {
+  const date = value ? new Date(value) : null;
+  return date && !Number.isNaN(date.getTime())
+    ? toLocalInputValue(date).replace("T", " ")
+    : null;
+};
 
 const labelled = (entries: [string, string][], t: Translate) =>
   entries
@@ -126,9 +134,12 @@ export function meetingSheet(
       ["Code 2", 24],
       ["Code 3", 24],
       ["Masalah", 50],
+      ["Penyebab", 40],
       ["Solusi", 40],
       ["PIC", 24],
       ["Due date", 18],
+      ["Waktu selesai", 18],
+      ["Lama (jam)", 12],
       ["Status", 16],
     ],
     rows.map((row) => {
@@ -143,9 +154,14 @@ export function meetingSheet(
         code2 || null,
         code3 || null,
         longText(row.problem),
+        longText(row.cause ?? null),
         longText(row.solution),
         row.picNames?.join(", ") || null,
         row.dueDate?.replace("T", " ") ?? null,
+        row.status === "solved" ? localDateTime(row.resolvedAt) : null,
+        row.status === "solved" && row.durationMinutes != null
+          ? { value: Math.round((row.durationMinutes / 60) * 100) / 100, type: Number }
+          : null,
         t(STATUS_TEXT[row.status]),
       ];
     }),

@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { meetingApi, type DmMyProblem } from "../../api";
+import { meetingApi, type DmMyProblem, type DmProblemResolution } from "../../api";
 import { useNow } from "../../leader/hooks/useNow";
 import type { ProblemRow } from "../../leader/problems/types";
-import { getStatus, sortRows } from "../../leader/problems/utils";
+import { getStatus, problemDetailFields, sortRows } from "../../leader/problems/utils";
 
 export function useEscalations(): {
   rows: ProblemRow[];
@@ -14,6 +14,7 @@ export function useEscalations(): {
   error: string | null;
   loading: boolean;
   toggleSolved: (id: string, currentlySolved: boolean) => Promise<void>;
+  resolve: (id: string, resolution: DmProblemResolution) => Promise<void>;
   saveSolution: (id: string, solution: string) => Promise<void>;
   refresh: () => Promise<void>;
 } {
@@ -67,13 +68,12 @@ export function useEscalations(): {
         lineCodes: p.lineCodes,
         pics: p.pics,
         problem: p.problem,
-        problemCategories: p.problemCategories ?? [],
-        solution: p.solution ?? null,
+        ...problemDetailFields(p),
         picName: p.picName ?? "-",
+        picDept: p.picDept ?? null,
         due,
         status: "escalated",
         overdueMs: now.getTime() - dueTime,
-        solvedAt: null,
         sample: false,
       });
     }
@@ -100,13 +100,12 @@ export function useEscalations(): {
         lineCodes: p.lineCodes,
         pics: p.pics,
         problem: p.problem,
-        problemCategories: p.problemCategories ?? [],
-        solution: p.solution ?? null,
+        ...problemDetailFields(p),
         picName: p.picName ?? "-",
+        picDept: p.picDept ?? null,
         due,
         status: getStatus(solved, due, now),
         overdueMs: isOverdue ? now.getTime() - dueTime : 0,
-        solvedAt: null,
         sample: false,
       };
     });
@@ -144,6 +143,11 @@ export function useEscalations(): {
     []
   );
 
+  const resolve = useCallback(async (id: string, resolution: DmProblemResolution) => {
+    const updated = await meetingApi.setProblemStatus(Number(id), "resolved", resolution);
+    setItems((prev) => prev ? prev.map((problem) => String(problem.id) === id ? { ...problem, ...updated, canEdit: problem.canEdit, picDept: problem.picDept ?? updated.picDept } : problem) : prev);
+  }, []);
+
   const saveSolution = useCallback(async (id: string, solution: string) => {
     const updated = await meetingApi.setProblemSolution(Number(id), solution);
     setItems((prev) =>
@@ -159,6 +163,7 @@ export function useEscalations(): {
     loading,
     ready: !loading && now !== null && items !== null,
     toggleSolved,
+    resolve,
     saveSolution,
     refresh: fetchEscalations,
   };

@@ -11,6 +11,7 @@ import { CategoryPathSelect, useCategoryOptions } from "../../../categoryPath";
 import { LineSelect, PicSelect } from "../../meeting/components/SummaryForm";
 import type { ItemErrors, MeetingMember, SummaryItem, SummaryPic } from "../../meeting/types";
 import type { ProblemRow } from "../types";
+import { toLocalInputValue } from "../utils";
 import {
   initialsOf,
   makeEmptyItem,
@@ -101,8 +102,13 @@ export function AddProblemModal({
     occurredAt: currentLocalDateTime(),
   }));
   const [solution, setSolution] = useState("");
+  const [cause, setCause] = useState("");
   const [markSolved, setMarkSolved] = useState(false);
+  const [resolvedAt, setResolvedAt] = useState("");
+  const [initialResolvedAt, setInitialResolvedAt] = useState("");
   const [solutionError, setSolutionError] = useState<string | null>(null);
+  const [causeError, setCauseError] = useState<string | null>(null);
+  const [resolvedAtError, setResolvedAtError] = useState<string | null>(null);
   const [errors, setErrors] = useState<ItemErrors>({});
   const [lines, setLines] = useState<string[]>([]);
   const [members, setMembers] = useState<MeetingMember[]>([]);
@@ -129,8 +135,14 @@ export function AddProblemModal({
           }
     );
     setSolution(editingProblem?.solution ?? "");
+    setCause(editingProblem?.cause ?? "");
+    const savedResolvedAt = editingProblem?.solvedAt ? toLocalInputValue(new Date(editingProblem.solvedAt)) : "";
+    setInitialResolvedAt(savedResolvedAt);
+    setResolvedAt(savedResolvedAt || currentLocalDateTime());
     setMarkSolved(initialSolved || editingProblem?.status === "solved");
     setSolutionError(null);
+    setCauseError(null);
+    setResolvedAtError(null);
     setErrors({});
     setSubmitError(null);
 
@@ -207,7 +219,24 @@ export function AddProblemModal({
         ? "Solusi wajib diisi sebelum menandai masalah selesai."
         : null;
     setSolutionError(nextSolutionError);
-    if (Object.keys(validation).length > 0 || nextSolutionError) return;
+    const trimmedCause = cause.trim();
+    const wasSolved = editingProblem?.status === "solved";
+    const nextCauseError =
+      markSolved && !wasSolved && !trimmedCause
+        ? "Penyebab wajib diisi sebelum menandai masalah selesai."
+        : null;
+    setCauseError(nextCauseError);
+    const nextResolvedAtError = !markSolved
+      ? null
+      : !resolvedAt
+      ? "Waktu selesai wajib diisi."
+      : item.occurredAt && resolvedAt < item.occurredAt
+      ? "Waktu selesai tidak boleh lebih awal dari jam terjadi."
+      : resolvedAt > currentLocalDateTime()
+      ? "Waktu selesai tidak boleh melewati waktu sekarang."
+      : null;
+    setResolvedAtError(nextResolvedAtError);
+    if (Object.keys(validation).length > 0 || nextSolutionError || nextCauseError || nextResolvedAtError) return;
 
     const selectedLines = summaryLines(item);
     const customLineCodes = selectedLines.filter((code) => !lines.includes(code));
@@ -245,8 +274,10 @@ export function AddProblemModal({
           : null,
       picEmployeeNo: primaryMember?.employeeNo ?? null,
       dueDate: item.due || null,
+      cause: trimmedCause || null,
       solution: trimmedSolution || null,
       status: (markSolved ? "resolved" : "open") as "open" | "resolved",
+      resolvedAt: markSolved && (!wasSolved || resolvedAt !== initialResolvedAt) ? resolvedAt : null,
     };
     try {
       if (editingProblem) {
@@ -493,6 +524,32 @@ export function AddProblemModal({
             <div className="dml-pb-add-dialog__solution">
               <Field
                 label={
+                  markSolved && editingProblem?.status !== "solved"
+                    ? uiText("Penyebab (wajib untuk Solved)")
+                    : uiText("Penyebab (opsional)")
+                }
+                htmlFor="add-pb-cause"
+              >
+                <textarea
+                  id="add-pb-cause"
+                  className="ui-textarea"
+                  rows={2}
+                  maxLength={2000}
+                  placeholder={uiText("Tuliskan penyebab masalah...")}
+                  value={cause}
+                  aria-invalid={Boolean(causeError)}
+                  onChange={(e) => {
+                    setCause(e.target.value);
+                    if (causeError && e.target.value.trim()) setCauseError(null);
+                  }}
+                />
+                {causeError && (
+                  <span className="dml-mt-error">{uiText(causeError)}</span>
+                )}
+              </Field>
+
+              <Field
+                label={
                   markSolved
                     ? uiText("Tindak Lanjut / Solusi (wajib untuk Solved)")
                     : uiText("Tindak Lanjut / Solusi (opsional)")
@@ -528,11 +585,35 @@ export function AddProblemModal({
                   onChange={(e) => {
                     const checked = e.target.checked;
                     setMarkSolved(checked);
-                    if (!checked) setSolutionError(null);
+                    if (!checked) {
+                      setSolutionError(null);
+                      setCauseError(null);
+                      setResolvedAtError(null);
+                    }
                   }}
                 />
                 <span>{uiText("Tandai masalah selesai (Solved)")}</span>
               </label>
+
+              {markSolved && (
+                <Field label={uiText("Waktu selesai")} htmlFor="add-pb-resolved-at">
+                  <input
+                    id="add-pb-resolved-at"
+                    type="datetime-local"
+                    className="ui-input ui-input--block"
+                    value={resolvedAt}
+                    min={item.occurredAt || undefined}
+                    aria-invalid={Boolean(resolvedAtError)}
+                    onChange={(e) => {
+                      setResolvedAt(e.target.value);
+                      setResolvedAtError(null);
+                    }}
+                  />
+                  {resolvedAtError && (
+                    <span className="dml-mt-error">{uiText(resolvedAtError)}</span>
+                  )}
+                </Field>
+              )}
             </div>
           </div>
 

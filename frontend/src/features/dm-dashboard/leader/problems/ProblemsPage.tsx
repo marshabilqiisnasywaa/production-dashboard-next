@@ -37,7 +37,7 @@ export default function ProblemsPage({
   hideHeading?: boolean;
 }) {
   const { text: uiText } = useUiText();
-  const { rows, counts, ready, error, refresh, toggleSolved, saveSolution } = useProblems();
+  const { rows, counts, ready, error, refresh, toggleSolved, resolve, saveSolution } = useProblems();
   const [actionError, setActionError] = useState<string | null>(null);
 
   async function handleToggleSolved(id: string, currentlySolved: boolean) {
@@ -262,6 +262,7 @@ export default function ProblemsPage({
           <ProblemTable
             rows={visible}
             onToggleSolved={handleToggleSolved}
+            onResolve={resolve}
             onSaveSolution={saveSolution}
             onEditProblem={
               adminLayout

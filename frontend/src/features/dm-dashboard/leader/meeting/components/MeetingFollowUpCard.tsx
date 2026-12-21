@@ -12,17 +12,20 @@ import {
   type DmLine,
   type DmMyProblem,
   type DmPapercardSubmission,
+  type DmProblemResolution,
 } from "../../../api";
 import { departmentLabel } from "../../../departments";
 import { useNow } from "../../hooks/useNow";
 import { AddProblemModal } from "../../problems/components/AddProblemModal";
 import { CategoryCodeBadges } from "../../problems/components/CategoryCodeBadges";
 import ProblemDetailDrawer from "../../problems/components/ProblemDetailDrawer";
+import SolveProblemDialog from "../../problems/components/SolveProblemDialog";
 import type { ProblemRow } from "../../problems/types";
 import {
   formatMeetingDate,
   formatOverdue,
   getStatus,
+  problemDetailFields,
   sortRows,
 } from "../../problems/utils";
 import { formatDue } from "../utils";
@@ -54,17 +57,12 @@ function toProblemRow(p: DmMyProblem, now: Date): ProblemRow {
     lineCodes: p.lineCodes,
     pics: p.pics,
     problem: p.problem,
-    problemCategories: p.problemCategories ?? [],
-    categoryCodes: p.categoryCodes ?? null,
-    occurredAt: p.occurredAt ?? null,
-    respondedAt: p.respondedAt ?? null,
-    solution: p.solution ?? null,
+    ...problemDetailFields(p),
     picName: p.picName ?? "-",
     picDept: p.picDept ?? null,
     due,
     status,
     overdueMs: status === "escalated" && dueTime ? now.getTime() - dueTime : 0,
-    solvedAt: null,
     sample: false,
   };
 }
@@ -105,6 +103,7 @@ export function MeetingFollowUpCard({
   const [editingProblem, setEditingProblem] = useState<ProblemRow | null>(null);
   const [editInitialSolved, setEditInitialSolved] = useState(false);
   const [detailProblem, setDetailProblem] = useState<ProblemRow | null>(null);
+  const [solvingProblem, setSolvingProblem] = useState<ProblemRow | null>(null);
 
   const canEditProblem =
     userKind === "admin" || userRole === "leader" || userRole === "supervisor";
@@ -248,23 +247,16 @@ export function MeetingFollowUpCard({
       .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
   }, [submissions, variant, userKind, scopeLineIds]);
 
-  async function handleMarkSolved(row: ProblemRow) {
-    setBusyId(`pb-${row.id}`);
+  async function handleResolve(id: string, resolution: DmProblemResolution) {
     setActionError(null);
-    try {
-      await meetingApi.setProblemStatus(Number(row.id), "resolved");
-      setRawProblems((prev) =>
-        prev.map((item) =>
-          String(item.id) === row.id ? { ...item, status: "resolved" } : item
-        )
-      );
-    } catch (err) {
-      setActionError(
-        err instanceof Error ? err.message : "Gagal menandai masalah selesai."
-      );
-    } finally {
-      setBusyId(null);
-    }
+    const updated = await meetingApi.setProblemStatus(Number(id), "resolved", resolution);
+    setRawProblems((prev) =>
+      prev.map((item) =>
+        String(item.id) === id
+          ? { ...item, ...updated, canEdit: item.canEdit, picDept: item.picDept ?? updated.picDept }
+          : item
+      )
+    );
   }
 
   async function handleApprovePapercard(sub: DmPapercardSubmission) {
@@ -459,6 +451,11 @@ export function MeetingFollowUpCard({
                           />
                         </div>
                       ) : null}
+                      {row.cause && (
+                        <p className="dml-mt-followup__solution">
+                          <strong>{uiText("Penyebab")}:</strong> {row.cause}
+                        </p>
+                      )}
                       {row.solution && (
                         <p className="dml-mt-followup__solution">
                           <strong>{uiText("Solusi")}:</strong> {row.solution}
@@ -485,8 +482,8 @@ export function MeetingFollowUpCard({
                           variant="primary"
                           disabled={isBusy}
                           onClick={() => {
-                            if (row.solution?.trim() && row.canEdit) {
-                              void handleMarkSolved(row);
+                            if (row.canEdit) {
+                              setSolvingProblem(row);
                             } else {
                               setEditInitialSolved(true);
                               setEditingProblem(row);
@@ -614,6 +611,11 @@ export function MeetingFollowUpCard({
       <ProblemDetailDrawer
         problem={detailProblem}
         onClose={() => setDetailProblem(null)}
+      />
+      <SolveProblemDialog
+        problem={solvingProblem}
+        onClose={() => setSolvingProblem(null)}
+        onSubmit={handleResolve}
       />
     </>
   );

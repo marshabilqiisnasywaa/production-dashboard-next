@@ -14,7 +14,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export default function SupervisorEscalationsPage() {
   const { text: uiText, locale: uiLocale } = useUiText();
-  const { escalatedRows, allProblemRows, escalationsError, escalationsReady, refreshEscalations, toggleProblemSolved, saveProblemSolution } = useSupervisor();
+  const { escalatedRows, allProblemRows, escalationsError, escalationsReady, refreshEscalations, toggleProblemSolved, resolveProblem, saveProblemSolution } = useSupervisor();
   const [actionError, setActionError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
@@ -151,6 +151,7 @@ export default function SupervisorEscalationsPage() {
         {escalationsError ? <ProblemLoadError error={escalationsError} onRetry={refreshEscalations} /> : !escalationsReady ? <div className="dml-empty">{uiText("Memuat eskalasi masalah...")}</div> : <ProblemTable
           rows={visible}
           onToggleSolved={handleToggleSolved}
+          onResolve={resolveProblem}
           onSaveSolution={saveProblemSolution}
           emptyMessage={hasFilters ? uiText("Tidak ada masalah yang sesuai dengan filter.") : uiText("Tidak ada masalah yang tercatat saat ini.")}
         />}

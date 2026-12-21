@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { meetingApi, type DmMyProblem } from "../../api";
+import { meetingApi, type DmMyProblem, type DmProblemResolution } from "../../api";
 import { useNow } from "../../leader/hooks/useNow";
 import type { ProblemRow } from "../../leader/problems/types";
-import { getStatus, sortRows } from "../../leader/problems/utils";
+import { getStatus, problemDetailFields, sortRows } from "../../leader/problems/utils";
 
 export function useMyProblems() {
   const now = useNow(60_000);
@@ -48,18 +48,13 @@ export function useMyProblems() {
         lineCodes: p.lineCodes,
         pics: p.pics,
         problem: p.problem,
-        problemCategories: p.problemCategories ?? [],
-        categoryCodes: p.categoryCodes ?? null,
-        occurredAt: p.occurredAt ?? null,
-        respondedAt: p.respondedAt ?? null,
-        solution: p.solution ?? null,
+        ...problemDetailFields(p),
         picName: p.picName,
         picDept: p.picDept ?? null,
         due,
         status,
         overdueMs:
           status === "escalated" ? now.getTime() - new Date(due).getTime() : 0,
-        solvedAt: null,
         sample: false,
       };
     });
@@ -87,6 +82,11 @@ export function useMyProblems() {
     []
   );
 
+  const resolve = useCallback(async (id: string, resolution: DmProblemResolution) => {
+    const updated = await meetingApi.setProblemStatus(Number(id), "resolved", resolution);
+    setItems((prev) => prev ? prev.map((problem) => String(problem.id) === id ? { ...problem, ...updated, canEdit: problem.canEdit, picDept: problem.picDept ?? updated.picDept } : problem) : prev);
+  }, []);
+
   const saveSolution = useCallback(async (id: string, solution: string) => {
     const updated = await meetingApi.setProblemSolution(Number(id), solution);
 
@@ -110,8 +110,9 @@ export function useMyProblems() {
       loading,
       refresh,
       toggleSolved,
+      resolve,
       saveSolution,
     }),
-    [rows, now, items, toggleSolved, saveSolution, loading, error, refresh]
+    [rows, now, items, toggleSolved, resolve, saveSolution, loading, error, refresh]
   );
 }

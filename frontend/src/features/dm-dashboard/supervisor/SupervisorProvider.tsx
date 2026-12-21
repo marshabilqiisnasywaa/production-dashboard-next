@@ -18,6 +18,7 @@ import {
   type DmSupervisorLine,
   type DmSupervisorOverview,
   type DmSupervisorSubordinate,
+  type DmProblemResolution,
 } from "../api";
 import type { ProblemRow } from "../leader/problems/types";
 import { useEscalations } from "./hooks/useEscalations";
@@ -39,6 +40,7 @@ interface SupervisorContextValue {
   escalationsReady: boolean;
   refreshEscalations: () => Promise<void>;
   toggleProblemSolved: (id: string, currentlySolved: boolean) => Promise<void>;
+  resolveProblem: (id: string, resolution: DmProblemResolution) => Promise<void>;
   saveProblemSolution: (id: string, solution: string) => Promise<void>;
   totalCount: number;
   submittedCount: number;
@@ -175,6 +177,7 @@ export function SupervisorProvider({ children }: { children: ReactNode }) {
     ready: escalationsReady,
     refresh: refreshEscalations,
     toggleSolved: toggleProblemSolved,
+    resolve: resolveProblem,
     saveSolution: saveProblemSolution,
   } = useEscalations();
 
@@ -294,6 +297,7 @@ export function SupervisorProvider({ children }: { children: ReactNode }) {
       escalationsReady,
       refreshEscalations,
       toggleProblemSolved,
+      resolveProblem,
       saveProblemSolution,
       totalCount,
       submittedCount,
@@ -328,6 +332,7 @@ export function SupervisorProvider({ children }: { children: ReactNode }) {
       escalationsReady,
       refreshEscalations,
       toggleProblemSolved,
+      resolveProblem,
       saveProblemSolution,
       totalCount,
       submittedCount,

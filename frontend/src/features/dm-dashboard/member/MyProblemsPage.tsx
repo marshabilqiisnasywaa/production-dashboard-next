@@ -23,7 +23,7 @@ const VIEWS: readonly { key: ProblemView; label: string }[] = [
 export default function MyProblemsPage() {
   const { text: uiText } = useUiText();
   const [view, setView] = useState<ProblemView>("mine");
-  const { mine, open, escalated, solved, ready, toggleSolved, saveSolution, error, refresh } =
+  const { mine, open, escalated, solved, ready, toggleSolved, resolve, saveSolution, error, refresh } =
     useMyProblems();
   const [toast, setToast] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -108,6 +108,11 @@ export default function MyProblemsPage() {
           <ProblemTable
             rows={mine}
             onToggleSolved={handleToggleSolved}
+            onResolve={async (id, resolution) => {
+              setActionError(null);
+              await resolve(id, resolution);
+              setToast(uiText("Masalah ditandai selesai"));
+            }}
             onSaveSolution={saveSolution}
           />
         ) : (

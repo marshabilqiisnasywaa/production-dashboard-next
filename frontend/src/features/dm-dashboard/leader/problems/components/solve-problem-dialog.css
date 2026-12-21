@@ -1,0 +1,181 @@
+.dml-pb-solve-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(480px, calc(100vw - 24px));
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 20px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  border: 1px solid var(--dm-border, #e2e8f0);
+  border-radius: 14px;
+  background: var(--dm-surface, #fff);
+  color: var(--dm-text, #1e293b);
+  font-family: inherit;
+  box-shadow: 0 20px 60px rgb(15 23 42 / 20%);
+}
+
+.dml-pb-solve-dialog::backdrop {
+  background: rgb(15 23 42 / 45%);
+}
+
+.dml-pb-solve-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dml-pb-solve-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.dml-pb-solve-head button {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--dm-border, #e2e8f0);
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.dml-pb-solve-problem {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.dml-pb-solve-dialog form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dml-pb-solve-dialog button:focus-visible,
+.dml-pb-solve-field textarea:focus-visible,
+.dml-pb-solve-field input:focus-visible {
+  outline: 2px solid #046a38;
+  outline-offset: 2px;
+}
+
+.dml-pb-solve-occurred {
+  margin: -6px 0 0;
+  color: #475569;
+  font-size: 12px;
+}
+
+.dml-pb-solve-occurred strong {
+  color: var(--dm-text, #1e293b);
+  font-weight: 600;
+}
+
+.dml-pb-solve-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dml-pb-solve-field label {
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.dml-pb-solve-field textarea,
+.dml-pb-solve-field input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: var(--dm-surface, #fff);
+  color: var(--dm-text, #1e293b);
+  font-family: inherit;
+  font-size: 13.5px;
+}
+
+.dml-pb-solve-field textarea {
+  min-height: 72px;
+  padding: 9px 11px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.dml-pb-solve-field input {
+  height: 44px;
+  padding: 0 11px;
+}
+
+.dml-pb-solve-field [aria-invalid="true"] {
+  border-color: #dc2626;
+}
+
+.dml-pb-solve-error {
+  color: #b91c1c;
+  font-size: 12px;
+}
+
+.dml-pb-solve-server {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fef2f2;
+}
+
+.dml-pb-solve-duration {
+  color: #286b46;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dml-pb-solve-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.dml-pb-solve-actions button {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dml-pb-solve-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.dml-pb-solve-cancel {
+  border: 1px solid #cbd5e1;
+  background: transparent;
+  color: #334155;
+}
+
+.dml-pb-solve-submit {
+  border: 1px solid #286b46;
+  background: #286b46;
+  color: #fff;
+}
+
+@media (max-width: 480px) {
+  .dml-pb-solve-dialog {
+    padding: 16px;
+  }
+
+  .dml-pb-solve-actions button {
+    flex: 1;
+  }
+}

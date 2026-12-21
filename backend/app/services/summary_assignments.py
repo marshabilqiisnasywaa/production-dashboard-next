@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Employee, Line
 from app.schemas import MeetingSummaryIn
+from app.services.problem_resolution import resolution_fields
 
 
 def resolve_assignments(db: Session, body: MeetingSummaryIn, default_line_id: int | None = None):
@@ -51,6 +52,7 @@ def summary_metadata(summary) -> dict:
         "category_codes": getattr(summary, "category_codes", None),
         "occurred_at": getattr(summary, "occurred_at", None),
         "responded_at": getattr(summary, "responded_at", None),
+        **resolution_fields(summary),
     }
 
 

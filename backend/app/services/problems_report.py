@@ -195,6 +195,9 @@ def build_problems_report(db: Session, start: date, end: date) -> PublicProblems
                 status=sm.status,
                 occurred_at=sm.occurred_at,
                 responded_at=sm.responded_at,
+                cause=meta["cause"],
+                resolved_at=meta["resolved_at"],
+                duration_minutes=meta["duration_minutes"],
             )
         )
 

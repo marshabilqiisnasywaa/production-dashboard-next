@@ -52,6 +52,7 @@ from app.services.holidays import is_holiday
 from app.services.meeting_attendance import home_line_code
 from app.services.representatives import same_dept_representatives, validate_representative
 from app.services import joint_meetings, workshop_problems
+from app.services.problem_resolution import apply_status, clean_text
 from app.services.problem_access import is_pic, pic_filter as problem_pic_filter, with_pic_dept
 from app.services.meeting_schedule import (
     format_days,
@@ -956,17 +957,18 @@ def create_direct_problem(
         line_id=summary_line_id,
         problem=payload.problem,
         **category_fields,
+        cause=payload.cause,
         solution=payload.solution,
         pic_name=assigned_pics[0][1],
         pic_id=assigned_pics[0][0],
         due_date=payload.due_date,
         line_code=assigned_lines[0][1] if assigned_lines else None,
         created_by_name=creator_name,
-        status=payload.status or "open",
-        resolved_at=datetime.now(timezone.utc) if payload.status == "resolved" else None,
+        status="open",
         affected_lines=[DmSummaryLine(line_id=lid, code=code) for lid, code in assigned_lines],
         assigned_pics=[DmSummaryPic(employee_id=eid, name=name) for eid, name in assigned_pics],
     )
+    apply_status(new_sm, payload.status or "open", payload.resolved_at)
     db.add(new_sm)
     db.commit()
     db.refresh(new_sm)
@@ -1016,20 +1018,12 @@ def update_problem(
     sm.problem = payload.problem
     for key, value in category_fields.items():
         setattr(sm, key, value)
+    if "cause" in payload.model_fields_set:
+        sm.cause = payload.cause
     if "solution" in payload.model_fields_set:
         sm.solution = payload.solution
     if payload.status is not None:
-        if payload.status == "resolved":
-            if not (sm.solution and sm.solution.strip()):
-                raise HTTPException(
-                    status_code=400,
-                    detail="Solusi wajib diisi sebelum menandai masalah selesai.",
-                )
-            if sm.status != "resolved":
-                sm.resolved_at = datetime.now(timezone.utc)
-        else:
-            sm.resolved_at = None
-        sm.status = payload.status
+        apply_status(sm, payload.status, payload.resolved_at)
     sm.pic_name = assigned_pics[0][1]
     sm.pic_id = assigned_pics[0][0]
     sm.due_date = payload.due_date
@@ -1095,7 +1089,7 @@ def set_problem_status(
     principal: Principal = Depends(get_active_principal),
 ) -> myProblemOut:
     if workshop_problems.is_workshop_id(summary_id):
-        return workshop_problems.set_status(db, principal.employee, summary_id, payload.status)
+        return workshop_problems.set_status(db, principal.employee, summary_id, payload)
     sm = db.get(DmMeetingSummary, summary_id)
     if sm is None:
         raise HTTPException(status_code=404, detail="Problem tidak ditemukan.")
@@ -1105,18 +1099,11 @@ def set_problem_status(
         if not _is_pic(sm, employee):
             raise HTTPException(status_code=403, detail="Hanya PIC yang bisa mengubah status problem.")
 
-    if payload.status == "resolved":
-        if not (sm.solution and sm.solution.strip()):
-            raise HTTPException(
-                status_code=400,
-                detail="Solusi wajib diisi sebelum menandai masalah selesai.",
-            )
-        if sm.status != "resolved":
-            sm.resolved_at = datetime.now(timezone.utc)
-    else :
-        sm.resolved_at = None
-
-    sm.status = payload.status
+    if "cause" in payload.model_fields_set:
+        sm.cause = clean_text(payload.cause)
+    if "solution" in payload.model_fields_set:
+        sm.solution = clean_text(payload.solution)
+    apply_status(sm, payload.status, payload.resolved_at)
     db.commit()
     db.refresh(sm)
     session = db.get(DmMeetingSession, sm.session_id) if sm.session_id is not None else None

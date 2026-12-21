@@ -1,8 +1,8 @@
 # Sinkron Tiket BI ke Tracking Abnormal
 
-Data tiket kerusakan dari dashboard BI (`bigdata.myoas.com`, widget Table Detail) diambil otomatis tiap 15 menit ke tabel `bi_faults`, lalu tampil di tab **Masalah BI** pada halaman Tracking Abnormal. Data BI hanya dibaca, tidak bisa diedit dari web. Jam ditampilkan apa adanya dari BI.
+Data tiket kerusakan dari dashboard BI (`bigdata.myoas.com`, widget Table Detail) diambil otomatis tiap 15 menit ke tabel `bi_faults`, lalu tampil di tab **Masalah BI** pada halaman Tracking Abnormal. Data tidak pernah ditulis balik ke BI. Admin bisa mengoreksi sebagian field di web, dan koreksi itu disimpan terpisah sehingga tidak tertimpa sync. Jam ditampilkan apa adanya dari BI.
 
-Rencana dan keputusan desain ada di [docs/bi-fault-sync-plan.md](docs/bi-fault-sync-plan.md).
+Rencana dan keputusan desain ada di [docs/bi-fault-sync-plan.md](docs/bi-fault-sync-plan.md). Untuk membuat sync serupa di proyek lain, baca [docs/panduan-sinkron-bi.md](docs/panduan-sinkron-bi.md).
 
 ## Cara kerja singkat
 

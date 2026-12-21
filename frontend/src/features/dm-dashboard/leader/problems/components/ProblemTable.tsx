@@ -6,10 +6,12 @@ import { ChevronRight, Pencil, Trash2, X } from "lucide-react";
 import { StatusChip, type ChipTone } from "@/components/ui/StatusChip";
 import { formatDue } from "../../meeting/utils";
 import type { ProblemRow, ProblemStatus } from "../types";
-import { formatMeetingDate, formatOverdue } from "../utils";
+import type { DmProblemResolution } from "../../../api";
+import { formatDuration, formatMeetingDate, formatOverdue } from "../utils";
 import { formatIncidentTimeSubtext } from "../categoryText";
 import { CategoryCodeBadges } from "./CategoryCodeBadges";
 import ProblemDetailDrawer from "./ProblemDetailDrawer";
+import SolveProblemDialog from "./SolveProblemDialog";
 
 const STATUS_VIEW: Record<ProblemStatus, { tone: ChipTone; label: string }> = {
   unsolved: { tone: "wait", label: "Unsolved" },
@@ -21,6 +23,7 @@ interface Props {
   rows: ProblemRow[];
   emptyMessage?: string;
   onToggleSolved?: (id: string, currentlySolved: boolean) => void;
+  onResolve?: (id: string, resolution: DmProblemResolution) => Promise<void>;
   onSaveSolution?: (id: string, solution: string) => Promise<void>;
   onSaveDueDate?: (id: string, dueDate: string) => Promise<void>;
   onEditProblem?: (problem: ProblemRow) => void;
@@ -66,6 +69,7 @@ export function ProblemTable({
   rows,
   emptyMessage = "Tidak ada masalah yang sesuai dengan filter.",
   onToggleSolved,
+  onResolve,
   onSaveSolution,
   onSaveDueDate,
   onEditProblem,
@@ -76,6 +80,7 @@ export function ProblemTable({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [assignmentDetails, setAssignmentDetails] = useState<{ kind: "line" | "pic"; problem: string; entries: { name: string; manual?: boolean }[] } | null>(null);
   const [selectedProblem, setSelectedProblem] = useState<ProblemRow | null>(null);
+  const [solvingProblem, setSolvingProblem] = useState<ProblemRow | null>(null);
   const assignmentDialogRef = useRef<HTMLDialogElement>(null);
   const assignmentTitleId = useId();
 
@@ -245,9 +250,11 @@ export function ProblemTable({
             <th>{uiText("Line")}</th>
             <th>{uiText("Kategori")}</th>
             <th>{uiText("Masalah")}</th>
+            <th>{uiText("Penyebab")}</th>
             <th>{uiText("Solusi")}</th>
             <th>{uiText("PIC")}</th>
             <th>{uiText("Due date")}</th>
+            <th>{uiText("Lama masalah")}</th>
             <th>{uiText("Status")}</th>
             {onToggleSolved && (
               <th className="dml-pb-act-col">{uiText("Aksi")}</th>
@@ -258,7 +265,7 @@ export function ProblemTable({
         <tbody>
           {rows.length === 0 ? (
             <tr>
-              <td colSpan={onToggleSolved ? 10 : 9} className="dml-empty">
+              <td colSpan={onToggleSolved ? 12 : 11} className="dml-empty">
                 {uiText(emptyMessage)}
               </td>
             </tr>
@@ -338,6 +345,10 @@ export function ProblemTable({
                         </span>
                       )}
                     </span>
+                  </td>
+
+                  <td style={{ whiteSpace: "normal" }}>
+                    <span className="dml-pb-cause">{r.cause || "-"}</span>
                   </td>
 
                   <td style={{ whiteSpace: "normal" }}>
@@ -475,6 +486,14 @@ export function ProblemTable({
                   </td>
 
                   <td>
+                    {isSolved && formatDuration(r.durationMinutes, uiLocale) ? (
+                      <span className="dml-pb-duration">{formatDuration(r.durationMinutes, uiLocale)}</span>
+                    ) : (
+                      <span className="dml-pb-duration is-empty" title={isSolved ? uiText("Jam terjadi tidak tercatat") : uiText("Belum selesai")}>-</span>
+                    )}
+                  </td>
+
+                  <td>
                     <StatusChip tone={view.tone}>
                       {uiText(view.label)}
                     </StatusChip>
@@ -573,7 +592,9 @@ export function ProblemTable({
                             v0: r.problem || "-",
                           })}
                           onClick={() =>
-                            setConfirming({ id: r.id, action: "complete" })
+                            onResolve
+                              ? setSolvingProblem(r)
+                              : setConfirming({ id: r.id, action: "complete" })
                           }
                         >
                           {uiText("Tandai selesai")}
@@ -656,6 +677,13 @@ export function ProblemTable({
         problem={selectedProblem}
         onClose={() => setSelectedProblem(null)}
       />
+      {onResolve && (
+        <SolveProblemDialog
+          problem={solvingProblem}
+          onClose={() => setSolvingProblem(null)}
+          onSubmit={onResolve}
+        />
+      )}
       <dialog ref={assignmentDialogRef} className="dml-pb-assignment-dialog" aria-labelledby={assignmentTitleId} onCancel={(event) => { event.preventDefault(); setAssignmentDetails(null); }}>
         {assignmentDetails && <>
           <div className="dml-pb-assignment-dialog__head">

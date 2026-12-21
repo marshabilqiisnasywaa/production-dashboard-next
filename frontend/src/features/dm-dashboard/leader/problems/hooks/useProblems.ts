@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { meetingApi, type DmMyProblem } from "../../../api";
+import { meetingApi, type DmMyProblem, type DmProblemResolution } from "../../../api";
 import { useNow } from "../../hooks/useNow";
 import type { ProblemRow } from "../types";
-import { countByStatus, getStatus, sortRows } from "../utils";
+import { countByStatus, getStatus, problemDetailFields, sortRows } from "../utils";
 
 /** Mengambil seluruh masalah meeting dari backend database dan menyinkronkan statusnya */
 export function useProblems(lineId?: number) {
@@ -49,18 +49,13 @@ export function useProblems(lineId?: number) {
         lineCodes: p.lineCodes,
         pics: p.pics,
         problem: p.problem,
-        problemCategories: p.problemCategories ?? [],
-        categoryCodes: p.categoryCodes ?? null,
-        occurredAt: p.occurredAt ?? null,
-        respondedAt: p.respondedAt ?? null,
-        solution: p.solution ?? null,
+        ...problemDetailFields(p),
         picName: p.picName ?? "-",
         picDept: p.picDept ?? null,
         due,
         status,
         overdueMs:
           status === "escalated" && dueTime ? now.getTime() - dueTime : 0,
-        solvedAt: null,
         sample: false,
       };
     });
@@ -71,7 +66,12 @@ export function useProblems(lineId?: number) {
 
   const toggleSolved = useCallback(async (id: string, currentlySolved: boolean) => {
     const updated = await meetingApi.setProblemStatus(Number(id), currentlySolved ? "open" : "resolved");
-    setItems((prev) => prev ? prev.map((problem) => String(problem.id) === id ? { ...problem, status: updated.status } : problem) : prev);
+    setItems((prev) => prev ? prev.map((problem) => String(problem.id) === id ? { ...problem, ...updated, canEdit: problem.canEdit, picDept: problem.picDept ?? updated.picDept } : problem) : prev);
+  }, []);
+
+  const resolve = useCallback(async (id: string, resolution: DmProblemResolution) => {
+    const updated = await meetingApi.setProblemStatus(Number(id), "resolved", resolution);
+    setItems((prev) => prev ? prev.map((problem) => String(problem.id) === id ? { ...problem, ...updated, canEdit: problem.canEdit, picDept: problem.picDept ?? updated.picDept } : problem) : prev);
   }, []);
 
   const saveSolution = useCallback(async (id: string, solution: string) => {
@@ -86,6 +86,7 @@ export function useProblems(lineId?: number) {
     loading,
     ready: !loading && now !== null && items !== null,
     toggleSolved,
+    resolve,
     saveSolution,
     refresh: fetchProblems,
   };

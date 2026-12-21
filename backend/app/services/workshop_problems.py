@@ -1,5 +1,3 @@
-from datetime import datetime, timezone
-
 from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -20,7 +18,8 @@ from app.services.summary_assignments import (
     resolve_category_fields,
     summary_metadata,
 )
-from app.schemas import MeetingSummaryIn, myProblemOut
+from app.schemas import MeetingSummaryIn, myProblemOut, problemStatusIn
+from app.services.problem_resolution import apply_status, clean_text
 
 # Workshop problems share the problem list with DM problems. Their ids are sent negated so the
 # two tables never collide and the status/solution endpoints can tell them apart.
@@ -98,21 +97,15 @@ def _load(db: Session, problem_id: int) -> tuple[WorkshopMeetingSummary, Worksho
     return sm, session
 
 
-def set_status(db: Session, employee: Employee | None, problem_id: int, status: str) -> myProblemOut:
+def set_status(db: Session, employee: Employee | None, problem_id: int, payload: problemStatusIn) -> myProblemOut:
     sm, session = _load(db, problem_id)
     if employee is not None and not _is_pic(sm, employee):
         raise HTTPException(status_code=403, detail="Hanya PIC yang bisa mengubah status problem.")
-    if status == "resolved":
-        if not (sm.solution and sm.solution.strip()):
-            raise HTTPException(
-                status_code=400,
-                detail="Solusi wajib diisi sebelum menandai masalah selesai.",
-            )
-        if sm.status != "resolved":
-            sm.resolved_at = datetime.now(timezone.utc)
-    else:
-        sm.resolved_at = None
-    sm.status = status
+    if "cause" in payload.model_fields_set:
+        sm.cause = clean_text(payload.cause)
+    if "solution" in payload.model_fields_set:
+        sm.solution = clean_text(payload.solution)
+    apply_status(sm, payload.status, payload.resolved_at)
     db.commit()
     db.refresh(sm)
     return to_out(sm, session)
@@ -135,20 +128,12 @@ def update_problem(db: Session, problem_id: int, payload: MeetingSummaryIn) -> m
     sm.problem = payload.problem
     for key, value in category_fields.items():
         setattr(sm, key, value)
+    if "cause" in payload.model_fields_set:
+        sm.cause = payload.cause
     if "solution" in payload.model_fields_set:
         sm.solution = payload.solution
     if payload.status is not None:
-        if payload.status == "resolved":
-            if not (sm.solution and sm.solution.strip()):
-                raise HTTPException(
-                    status_code=400,
-                    detail="Solusi wajib diisi sebelum menandai masalah selesai.",
-                )
-            if sm.status != "resolved":
-                sm.resolved_at = datetime.now(timezone.utc)
-        else:
-            sm.resolved_at = None
-        sm.status = payload.status
+        apply_status(sm, payload.status, payload.resolved_at)
     sm.pic_name = assigned_pics[0][1]
     sm.pic_id = assigned_pics[0][0]
     sm.due_date = payload.due_date
