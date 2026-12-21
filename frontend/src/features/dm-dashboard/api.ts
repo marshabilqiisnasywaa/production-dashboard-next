@@ -1146,6 +1146,32 @@ export const biFaultApi = {
     ),
 };
 
+export type DmBiSsoLoginStatus =
+  | "idle"
+  | "starting"
+  | "waiting_login"
+  | "connecting"
+  | "success"
+  | "failed";
+
+export type DmBiSsoStatus = {
+  connected: boolean;
+  expiresAt: string | null;
+  login: {
+    status: DmBiSsoLoginStatus;
+    detail: string | null;
+    requestedBy: string | null;
+    startedAt: string | null;
+    finishedAt: string | null;
+  };
+};
+
+export const biSsoApi = {
+  status: () => request<DmBiSsoStatus>("/bi-sync/sso", {}, true),
+  login: () =>
+    request<DmBiSsoStatus>("/bi-sync/sso/login", { method: "POST" }, true),
+};
+
 export type DmBiSyncStatus = {
   lastStatus: string | null;
   lastAttemptAt: string | null;

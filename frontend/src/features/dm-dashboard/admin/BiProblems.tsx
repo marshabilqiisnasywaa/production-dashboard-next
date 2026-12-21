@@ -15,6 +15,7 @@ import {
 } from "../masalah/biRows";
 import { useBiFaults } from "../masalah/useBiFaults";
 import BiFaultEditDialog from "./BiFaultEditDialog";
+import BiSsoBar from "./BiSsoBar";
 import {
   HistoryChip,
   HistoryPager,
@@ -145,6 +146,7 @@ export default function BiProblems({
         (adminLayout ? " is-admin" : "")
       }
     >
+      {adminLayout && <BiSsoBar sync={sync} onSynced={retry} />}
       <section
         className="dml-pb-panel"
         aria-label={uiText("Log masalah Mesin")}

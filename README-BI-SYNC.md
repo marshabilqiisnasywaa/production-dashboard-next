@@ -8,7 +8,7 @@ Rencana dan keputusan desain ada di [docs/bi-fault-sync-plan.md](docs/bi-fault-s
 
 1. Windows Task Scheduler menjalankan `backend/tools/bi_collect.py` tiap 15 menit.
 2. Skrip mengambil data BI lewat HTTP memakai sesi yang tersimpan. Browser tidak dibuka.
-3. Kalau sesi ditolak, skrip memperbarui sesi lewat Edge tersembunyi. Kalau itu gagal, status menjadi `auth_required` dan satu pesan TeamTalk dikirim.
+3. Kalau sesi ditolak, skrip memperbarui sesi lewat token SSO (dari tombol Login SSO), lalu lewat Edge tersembunyi. Kalau semuanya gagal, status menjadi `auth_required` dan satu pesan TeamTalk dikirim.
 4. Data disimpan per `fault_code`. Tiket yang hilang dari BI ditandai, tidak dihapus.
 5. Backend menyajikan data di `/api/public/bi-faults` dan status di `/api/public/bi-faults/status`.
 
@@ -48,6 +48,20 @@ Syarat PC server:
 
 - Task berjalan sebagai user Windows yang sedang login, jadi user itu harus login (atau auto-logon) setelah PC restart.
 - TeamTalk ikut menyala dan login dengan akun yang sama.
+
+## Login SSO dari panel admin
+
+Login BI tidak perlu terminal lagi. Dari PC server, buka Admin > Tracking Problem > Machine issues, lalu klik **Login SSO**.
+
+1. Browser default di PC server membuka halaman login SSO (`sso.myoas.com`). Kalau browser itu sudah login SSO OPPO, langkah ini selesai sendiri dalam beberapa detik. Kalau belum, login sekali di tab itu (batas 5 menit).
+2. Server menyimpan token SSO (berlaku 30 hari, access token diperbarui sendiri tiap 12 jam), membuka BI di Edge tersembunyi, lalu langsung sinkron.
+3. Panel menampilkan "SSO BI terhubung, berlaku N hari lagi". Tiga hari sebelum habis, TeamTalk mengirim pengingat.
+
+Tombol harus diklik dari PC server, karena SSO mengembalikan login ke `localhost` di PC yang membuka browser. Akun SSO yang login dipakai untuk menarik data BI. Token disimpan di `backend/.local/bigdata/sso_tokens.json` dan tidak pernah dikirim ke browser atau ditulis ke log. Status login ada di `sso_login.json`, error proses login di `sso_login.err`, keduanya di folder yang sama.
+
+Login SSO memakai client `openclaw-desktop` dari skill OPPO `agent-sso-login`.
+
+Dari terminal (cadangan): `.\.venv\Scripts\python.exe tools\bi_collect.py --sso-login`
 
 ## Menjalankan
 
@@ -119,7 +133,7 @@ Get-ScheduledTaskInfo -TaskName "BI Fault Sync" | Format-List LastRunTime,LastTa
 
 | Gejala                                                          | Penyebab                                                                                   | Perbaikan                                                                                     |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| Pesan TeamTalk "Sinkron BI ditolak" atau status `auth_required` | Sesi BI kedaluwarsa dan refresh otomatis gagal                                             | Jalankan `tools\bi_collect.py --login` di PC server                                           |
+| Pesan TeamTalk "Sinkron BI ditolak" atau status `auth_required` | Sesi BI kedaluwarsa dan refresh otomatis gagal                                             | Dari PC server, klik **Login SSO** di Admin > Tracking Problem > Machine issues. Cara lama: `tools\bi_collect.py --login` |
 | Pesan "Sinkron BI berhenti" soal akun                           | Akun TeamTalk di PC server berganti, kolektor berhenti sengaja supaya data tidak tercampur | Login ulang dengan akun yang benar. Kalau ganti akun disengaja: `--login --allow-user-change` |
 | `stale: true` tapi tidak ada pesan                              | Task mati, PC mati, atau tidak ada user yang login                                         | Cek `Get-ScheduledTaskInfo`, login ke PC, pastikan task `Ready`                               |
 | Sync ditolak karena terlalu banyak tiket hilang sekaligus       | Pengaman: lebih dari 30% (minimal 10) tiket ditandai hilang dalam satu run                 | Cek dulu data BI. Kalau memang benar, jalankan sekali dengan `--accept-missing`               |
@@ -130,4 +144,5 @@ Get-ScheduledTaskInfo -TaskName "BI Fault Sync" | Format-List LastRunTime,LastTa
 - Backend: `app/models/bi_fault.py`, `app/services/bi_client.py`, `app/services/bi_sync.py`, `app/api/bi_faults.py`, migrasi `alembic/versions/0059_bi_faults.py`
 - Kolektor: `backend/tools/bi_collect.py`, `backend/tools/register_bi_task.ps1`
 - Frontend: `frontend/src/features/dm-dashboard/masalah/` (`biRows.ts`, `useBiFaults.ts`, `MasalahBiToolbar.tsx`, tab di `MasalahPage.tsx`)
-- Tes: `backend/tests/test_bi_sync.py`, `test_bi_client.py`, `test_bi_faults_api.py`
+- Tes: `backend/tests/test_bi_sync.py`, `test_bi_client.py`, `test_bi_faults_api.py`, `test_bi_sso.py`
+- Login SSO: `app/services/bi_sso.py`, `app/api/bi_sso.py`, mode `--sso-login` di `bi_collect.py`, panel `frontend/src/features/dm-dashboard/admin/BiSsoBar.tsx`

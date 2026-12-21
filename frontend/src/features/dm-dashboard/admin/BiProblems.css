@@ -104,3 +104,85 @@
   padding-block: 10px;
   vertical-align: middle;
 }
+
+.bi-problems .bi-sso {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #94a3b8;
+  border-radius: 10px;
+  background: #fff;
+}
+.bi-problems .bi-sso.is-ok { border-left-color: #046a38; }
+.bi-problems .bi-sso.is-busy { border-left-color: #1d4ed8; }
+.bi-problems .bi-sso.is-bad { border-left-color: #b91c1c; background: #fef2f2; }
+
+.bi-problems .bi-sso-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.bi-problems .bi-sso-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+.bi-problems .bi-sso.is-ok .bi-sso-dot { background: #046a38; }
+.bi-problems .bi-sso.is-busy .bi-sso-dot { background: #1d4ed8; }
+.bi-problems .bi-sso.is-bad .bi-sso-dot { background: #b91c1c; }
+
+.bi-problems .bi-sso-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 14px;
+  color: #0f172a;
+}
+.bi-problems .bi-sso-text strong { font-weight: 600; }
+.bi-problems .bi-sso-text span { font-size: 13px; color: #475569; }
+
+.bi-problems .bi-sso-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #046a38;
+  border-radius: 8px;
+  background: #046a38;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+}
+.bi-problems .bi-sso-btn:hover:not(:disabled) { background: #035a2f; }
+.bi-problems .bi-sso-btn:disabled {
+  border-color: #cbd5e1;
+  background: #e2e8f0;
+  color: #475569;
+  cursor: not-allowed;
+}
+.bi-problems .bi-sso-btn:focus-visible {
+  outline: 2px solid #046a38;
+  outline-offset: 2px;
+}
+
+.bi-problems .bi-sso-error {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fef2f2;
+  font-size: 13px;
+  color: #b91c1c;
+}
+
+@media (max-width: 640px) {
+  .bi-problems .bi-sso-row { flex-wrap: wrap; }
+  .bi-problems .bi-sso-btn { justify-content: center; width: 100%; }
+}

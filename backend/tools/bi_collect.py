@@ -2,13 +2,20 @@ import argparse
 import asyncio
 import json
 import os
+import secrets
+import socket
 import sys
+import threading
 import time
+import webbrowser
 from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import httpx
 from sqlalchemy import select
 
 from app.db.session import SessionLocal
@@ -27,6 +34,7 @@ from app.services.bi_client import (
     session_from_request,
     window_for,
 )
+from app.services import bi_sso
 from app.services.bi_sync import BiSyncError, record_run, sync_rows
 from app.services.teamtalk import send_teamtalk_message
 
@@ -49,9 +57,13 @@ def parse_args():
     parser.add_argument("--refresh", action="store_true", help="Paksa pembaruan sesi lewat browser tak terlihat sebelum menarik data (untuk uji).")
     parser.add_argument("--allow-user-change", action="store_true", help="Izinkan sesi baru dari akun BI yang berbeda dari sesi sebelumnya.")
     parser.add_argument("--accept-missing", action="store_true", help="Lewati pengaman penandaan hilang massal untuk satu putaran.")
+    parser.add_argument("--sso-login", action="store_true", help="Login SSO lewat browser di PC ini (dipakai tombol Login SSO di Machine issues), lalu sinkron.")
+    parser.add_argument("--sso-wait", type=int, default=bi_sso.LOGIN_TIMEOUT, help="Batas tunggu (detik) login di browser untuk --sso-login.")
     args = parser.parse_args()
     if args.refresh and args.no_browser:
         parser.error("--refresh tidak bisa dipakai bersama --no-browser.")
+    if args.sso_login and (args.login or args.no_browser):
+        parser.error("--sso-login tidak bisa dipakai bersama --login atau --no-browser.")
     return args
 
 
@@ -65,8 +77,13 @@ def log(message: str) -> None:
 
 def acquire_lock() -> bool:
     ROOT.mkdir(parents=True, exist_ok=True)
-    if LOCK_FILE.exists() and time.time() - LOCK_FILE.stat().st_mtime > LOCK_MAX_AGE:
-        LOCK_FILE.unlink(missing_ok=True)
+    if LOCK_FILE.exists():
+        try:
+            owner = int(LOCK_FILE.read_text().strip() or 0)
+        except (OSError, ValueError):
+            owner = 0
+        if time.time() - LOCK_FILE.stat().st_mtime > LOCK_MAX_AGE or not bi_sso.pid_alive(owner):
+            LOCK_FILE.unlink(missing_ok=True)
     try:
         fd = os.open(str(LOCK_FILE), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
     except FileExistsError:
@@ -115,7 +132,7 @@ def read_page_body(page) -> str | None:
     return None
 
 
-def capture_session(headless: bool, wait: int, fallback_body: dict | None = None):
+def capture_session(headless: bool, wait: int, fallback_body: dict | None = None, start_url: str | None = None):
     from playwright.sync_api import Error as PlaywrightError
     from playwright.sync_api import sync_playwright
 
@@ -142,7 +159,7 @@ def capture_session(headless: bool, wait: int, fallback_body: dict | None = None
 
             page.on("request", on_request)
             try:
-                page.goto(DASHBOARD_URL, wait_until="domcontentloaded")
+                page.goto(start_url or DASHBOARD_URL, wait_until="domcontentloaded")
             except PlaywrightError as exc:
                 log(f"Peringatan saat membuka dashboard: {exc.__class__.__name__}")
             deadline = time.time() + wait
@@ -174,7 +191,33 @@ def capture_session(headless: bool, wait: int, fallback_body: dict | None = None
             ctx.close()
 
 
+def sso_session(args, allow_user_change: bool = False):
+    try:
+        url = bi_sso.activate_url(DASHBOARD_URL)
+    except (bi_sso.SsoTokenError, httpx.HTTPError, ValueError) as exc:
+        log(f"Token SSO BI tidak bisa dipakai: {exc.__class__.__name__}")
+        return None
+    if url is None:
+        return None
+    previous = load_session(SESSION_FILE)
+    try:
+        session = capture_session(headless=True, wait=args.refresh_wait, fallback_body=(previous or {}).get("body"), start_url=url)
+    except Exception as exc:
+        log(f"Membuka BI lewat token SSO gagal: {exc.__class__.__name__}")
+        return None
+    if session is None:
+        log("Token SSO valid, tapi request data BI tidak terlihat.")
+        return None
+    ensure_same_user(previous, session, allow_user_change or args.allow_user_change)
+    save_session(SESSION_FILE, session)
+    log("Sesi BI diperbarui lewat token SSO.")
+    return session
+
+
 def refresh_session(args):
+    session = sso_session(args)
+    if session is not None:
+        return session
     previous = load_session(SESSION_FILE)
     try:
         session = capture_session(headless=True, wait=args.refresh_wait, fallback_body=(previous or {}).get("body"))
@@ -207,7 +250,7 @@ def report_auth_required(window, message: str) -> None:
         record_run(db, "auth_required", message, window[0], window[1])
     log(f"auth_required: {message}")
     if previous != "auth_required":
-        notify(f"Sinkron BI berhenti: {message} Jalankan bi_collect.py --login di PC collector (tambahkan --allow-user-change kalau ganti akun disengaja).")
+        notify(f"Sinkron BI berhenti: {message} Klik Login SSO di Admin > Tracking Problem > Machine issues dari PC server.")
 
 
 def report_failure(window, message: str) -> None:
@@ -275,21 +318,139 @@ def run(args) -> int:
         f"OK run_id={result.run_id} diambil={result.fetched} baru={result.inserted} "
         f"diperbarui={result.updated} dipulihkan={result.restored} ditandai_hilang={result.marked_missing}"
     )
+    days = bi_sso.reminder_due()
+    if days:
+        notify(f"Login SSO BI habis dalam {days} hari. Klik Login SSO di Admin > Tracking Problem > Machine issues supaya sinkron tidak berhenti.")
     return 0
+
+
+CALLBACK_PAGE = (
+    "<!doctype html><meta charset='utf-8'><title>Login SSO BI</title>"
+    "<p style='font:16px sans-serif;margin:40px'>Login SSO BI berhasil. Tab ini boleh ditutup.</p>"
+).encode("utf-8")
+
+
+class SsoLoginFailed(Exception):
+    def __init__(self, detail: str):
+        super().__init__(detail)
+        self.detail = detail
+
+
+def start_callback_server(result: dict):
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            query = parse_qs(urlsplit(self.path).query)
+            if not result and ("code" in query or "error" in query):
+                result.update({key: values[0] for key, values in query.items()})
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(CALLBACK_PAGE)
+                return
+            self.send_response(204)
+            self.end_headers()
+
+        def log_message(self, *args):
+            return
+
+    family, _, _, _, address = socket.getaddrinfo("localhost", 0, type=socket.SOCK_STREAM)[0]
+
+    class Server(ThreadingHTTPServer):
+        address_family = family
+
+    server = Server((address[0], 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, server.server_address[1]
+
+
+def open_in_browser(url: str) -> None:
+    if sys.platform == "win32":
+        os.startfile(url)
+    elif not webbrowser.open(url):
+        raise OSError("browser")
+
+
+def sso_browser_login(wait: int) -> None:
+    verifier, challenge = bi_sso.pkce_pair()
+    state = secrets.token_hex(16)
+    result: dict = {}
+    server, port = start_callback_server(result)
+    redirect_uri = f"http://localhost:{port}/callback"
+    try:
+        try:
+            open_in_browser(bi_sso.authorize_url(redirect_uri, state, challenge))
+        except OSError as exc:
+            raise SsoLoginFailed("browser") from exc
+        bi_sso.write_state(status="waiting_login")
+        log("Halaman login SSO dibuka di browser, menunggu login.")
+        deadline = time.time() + wait
+        while time.time() < deadline and not result:
+            time.sleep(0.5)
+    finally:
+        server.shutdown()
+        server.server_close()
+    if not result:
+        raise SsoLoginFailed("timeout")
+    if "code" not in result:
+        raise SsoLoginFailed("denied")
+    if result.get("state") != state:
+        raise SsoLoginFailed("state")
+    try:
+        bi_sso.exchange_code(result["code"], verifier, redirect_uri)
+    except (bi_sso.SsoTokenError, httpx.HTTPError, ValueError) as exc:
+        log(f"Tukar kode SSO gagal: {exc}")
+        raise SsoLoginFailed("exchange") from exc
+
+
+def finish_sso(status: str, detail: str | None = None) -> None:
+    bi_sso.write_state(status=status, detail=detail, finished_at=time.time())
+
+
+def sso_login(args) -> int:
+    log("Login SSO BI dimulai.")
+    try:
+        sso_browser_login(args.sso_wait)
+    except SsoLoginFailed as exc:
+        log(f"Login SSO BI gagal: {exc.detail}")
+        finish_sso("failed", exc.detail)
+        return 4
+    bi_sso.write_state(status="connecting")
+    log("Login SSO BI berhasil, membuka dashboard BI.")
+    if sso_session(args, allow_user_change=True) is None:
+        finish_sso("failed", "bi_not_opened")
+        return 4
+    code = run(args)
+    finish_sso("success" if code == 0 else "failed", None if code == 0 else "sync_failed")
+    return code
 
 
 def main() -> int:
     args = parse_args()
-    if not acquire_lock():
+    if args.sso_login:
+        state = bi_sso.read_json(bi_sso.STATE_FILE) or {}
+        if state.get("status") != "starting":
+            bi_sso.write_state(status="starting", detail=None, requested_by="terminal", started_at=time.time(), finished_at=None)
+        bi_sso.write_state(pid=os.getpid())
+        deadline = time.time() + 120
+        while not acquire_lock():
+            if time.time() > deadline:
+                finish_sso("failed", "busy")
+                return 1
+            time.sleep(3)
+    elif not acquire_lock():
         print("Collector lain sedang berjalan, dilewati.")
         return 0
     try:
-        return run(args)
+        return sso_login(args) if args.sso_login else run(args)
     except BiIdentityError as exc:
         report_auth_required(window_for(args.days), str(exc))
+        if args.sso_login:
+            finish_sso("failed", "sync_failed")
         return 4
     except Exception as exc:
         log(f"ERROR tak terduga: {exc.__class__.__name__}: {str(exc)[:200]}")
+        if args.sso_login:
+            finish_sso("failed", "error")
         return 5
     finally:
         LOCK_FILE.unlink(missing_ok=True)
