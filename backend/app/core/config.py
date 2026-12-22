@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     upload_dir: str = "uploads"
     teamtalk_enabled: bool = False
     teamtalk_webhook_url: str | None = None
+    integration_api_keys: str = ""
 
     deepseek_api_key: str | None = None
     deepseek_base_url: str = "https://api.deepseek.com"
@@ -51,6 +52,10 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def integration_key_list(self) -> list[str]:
+        return [k.strip() for k in self.integration_api_keys.split(",") if k.strip()]
 
 
 settings = Settings()
